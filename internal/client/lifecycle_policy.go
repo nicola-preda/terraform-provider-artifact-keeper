@@ -27,14 +27,16 @@ type LifecyclePolicy struct {
 }
 
 // CreateLifecyclePolicyRequest maps the API's CreateLifecyclePolicyRequest
-// (POST /admin/lifecycle). The API does not accept `enabled` on create (new
-// policies are always enabled); toggle it with a follow-up update.
+// (POST /admin/lifecycle). Artifact Keeper 1.9.0+ accepts `enabled` on create
+// (omitted defaults to true); older servers ignore it and require a follow-up
+// update to toggle it.
 type CreateLifecyclePolicyRequest struct {
 	RepositoryID  *string         `json:"repository_id,omitempty"`
 	AppliesToAll  bool            `json:"applies_to_all,omitempty"`
 	RepositoryIDs []string        `json:"repository_ids,omitempty"`
 	Name          string          `json:"name"`
 	Description   *string         `json:"description,omitempty"`
+	Enabled       *bool           `json:"enabled,omitempty"`
 	PolicyType    string          `json:"policy_type"`
 	Config        json.RawMessage `json:"config"`
 	Priority      *int64          `json:"priority,omitempty"`
