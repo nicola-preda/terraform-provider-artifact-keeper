@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_uncataloged_policy.firmware firmware-local

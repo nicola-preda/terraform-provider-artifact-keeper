@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_on_upstream_not_found.npm_proxy npm-remote

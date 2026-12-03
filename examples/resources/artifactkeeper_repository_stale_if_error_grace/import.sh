@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_stale_if_error_grace.npm_proxy npm-remote
