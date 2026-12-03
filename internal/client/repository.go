@@ -46,8 +46,38 @@ type Repository struct {
 	// only the name-pattern list is reachable via the repository object.
 	NpmAllowedNamePatterns []string      `json:"npm_allowed_name_patterns"`
 	Debian                 *DebianConfig `json:"debian"`
-	CreatedAt              string        `json:"created_at"`
-	UpdatedAt              string        `json:"updated_at"`
+	// Local RPM only: `precomputed` or `on_request` (#4544).
+	RepodataMode *string `json:"repodata_mode"`
+	// Virtual only: `available` or `strict` (#5810).
+	VirtualMemberFallback *string `json:"virtual_member_fallback"`
+	// Staging only: the Remote its curation sync ingests from (#5207),
+	// written by key and read back by id.
+	CurationSourceRepoID *string `json:"curation_source_repo_id"`
+	McpSettings
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// McpSettings are the MCP registry settings (#5253), flat on the repository
+// object and only valid for format `mcp`. A nil field is left unchanged on
+// write and absent on read.
+type McpSettings struct {
+	McpPackagePolicy          *string            `json:"mcp_package_policy,omitempty"`
+	McpPackageRepos           *map[string]string `json:"mcp_package_repos,omitempty"`
+	McpNamespaceAllow         *[]string          `json:"mcp_namespace_allow,omitempty"`
+	McpServerDeny             *[]string          `json:"mcp_server_deny,omitempty"`
+	McpRemotePosture          *string            `json:"mcp_remote_posture,omitempty"`
+	McpRemotePostureLocked    *bool              `json:"mcp_remote_posture_locked,omitempty"`
+	McpAutoApproveNamespaces  *[]string          `json:"mcp_auto_approve_namespaces,omitempty"`
+	McpOciFloatingTagPolicy   *string            `json:"mcp_oci_floating_tag_policy,omitempty"`
+	McpProbeRemotes           *string            `json:"mcp_probe_remotes,omitempty"`
+	McpProbeRemotesLocked     *bool              `json:"mcp_probe_remotes_locked,omitempty"`
+	McpRequireOciLabel        *bool              `json:"mcp_require_oci_label,omitempty"`
+	McpRequireNamespaceGrant  *bool              `json:"mcp_require_namespace_grant,omitempty"`
+	McpRemoteMode             *string            `json:"mcp_remote_mode,omitempty"`
+	McpSandboxIntrospection   *string            `json:"mcp_sandbox_introspection,omitempty"`
+	McpRequireBundleSignature *bool              `json:"mcp_require_bundle_signature,omitempty"`
+	McpRemoteSyncPaused       *bool              `json:"mcp_remote_sync_paused,omitempty"`
 }
 
 // DebianConfig is the Debian remote (proxy) distribution/component/architecture
@@ -98,13 +128,17 @@ type CreateRepositoryRequest struct {
 	NpmVirtualIsolateHostedNames       *bool    `json:"npm_virtual_isolate_hosted_names,omitempty"`
 	// Opt into ingesting unverified upstream metadata on the keyless RPM
 	// curation-sync path (#2569). Write-only; not echoed in the response.
-	CurationAllowUnverified *bool         `json:"curation_allow_unverified,omitempty"`
-	NpmAllowedNamePatterns  []string      `json:"npm_allowed_name_patterns,omitempty"`
-	Debian                  *DebianConfig `json:"debian,omitempty"`
-	AptOrigin               *string       `json:"apt_origin,omitempty"`
-	AptLabel                *string       `json:"apt_label,omitempty"`
-	AptReleaseVersion       *string       `json:"apt_release_version,omitempty"`
-	AptDescription          *string       `json:"apt_description,omitempty"`
+	CurationAllowUnverified     *bool         `json:"curation_allow_unverified,omitempty"`
+	NpmAllowedNamePatterns      []string      `json:"npm_allowed_name_patterns,omitempty"`
+	Debian                      *DebianConfig `json:"debian,omitempty"`
+	AptOrigin                   *string       `json:"apt_origin,omitempty"`
+	AptLabel                    *string       `json:"apt_label,omitempty"`
+	AptReleaseVersion           *string       `json:"apt_release_version,omitempty"`
+	AptDescription              *string       `json:"apt_description,omitempty"`
+	RepodataMode                *string       `json:"repodata_mode,omitempty"`
+	VirtualMemberFallback       *string       `json:"virtual_member_fallback,omitempty"`
+	CurationSourceRepositoryKey *string       `json:"curation_source_repository_key,omitempty"`
+	McpSettings
 }
 
 // UpdateRepositoryRequest maps the mutable subset of UpdateRepositoryRequest
@@ -137,11 +171,16 @@ type UpdateRepositoryRequest struct {
 	NpmAllowedNamePatterns    *[]string `json:"npm_allowed_name_patterns,omitempty"`
 	// Whole object sent as a patch; the backend merges it over the stored
 	// config, so sending every field makes it authoritative.
-	Debian            *DebianConfig `json:"debian,omitempty"`
-	AptOrigin         *string       `json:"apt_origin,omitempty"`
-	AptLabel          *string       `json:"apt_label,omitempty"`
-	AptReleaseVersion *string       `json:"apt_release_version,omitempty"`
-	AptDescription    *string       `json:"apt_description,omitempty"`
+	Debian                *DebianConfig `json:"debian,omitempty"`
+	AptOrigin             *string       `json:"apt_origin,omitempty"`
+	AptLabel              *string       `json:"apt_label,omitempty"`
+	AptReleaseVersion     *string       `json:"apt_release_version,omitempty"`
+	AptDescription        *string       `json:"apt_description,omitempty"`
+	RepodataMode          *string       `json:"repodata_mode,omitempty"`
+	VirtualMemberFallback *string       `json:"virtual_member_fallback,omitempty"`
+	// "" unlinks the curation source.
+	CurationSourceRepositoryKey *string `json:"curation_source_repository_key,omitempty"`
+	McpSettings
 }
 
 func (c *Client) CreateRepository(ctx context.Context, req CreateRepositoryRequest) (*Repository, error) {

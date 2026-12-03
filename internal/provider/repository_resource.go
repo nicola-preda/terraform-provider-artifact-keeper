@@ -85,6 +85,26 @@ type repositoryResourceModel struct {
 	CurationAllowUnverified      types.Bool   `tfsdk:"curation_allow_unverified"`
 	NpmAllowedNamePatterns       types.List   `tfsdk:"npm_allowed_name_patterns"`
 	Debian                       types.Object `tfsdk:"debian"`
+	RepodataMode                 types.String `tfsdk:"repodata_mode"`
+	VirtualMemberFallback        types.String `tfsdk:"virtual_member_fallback"`
+	CurationSourceRepositoryKey  types.String `tfsdk:"curation_source_repository_key"`
+	CurationSourceRepoID         types.String `tfsdk:"curation_source_repo_id"`
+	McpPackagePolicy             types.String `tfsdk:"mcp_package_policy"`
+	McpPackageRepos              types.Map    `tfsdk:"mcp_package_repos"`
+	McpNamespaceAllow            types.List   `tfsdk:"mcp_namespace_allow"`
+	McpServerDeny                types.List   `tfsdk:"mcp_server_deny"`
+	McpRemotePosture             types.String `tfsdk:"mcp_remote_posture"`
+	McpRemotePostureLocked       types.Bool   `tfsdk:"mcp_remote_posture_locked"`
+	McpAutoApproveNamespaces     types.List   `tfsdk:"mcp_auto_approve_namespaces"`
+	McpOciFloatingTagPolicy      types.String `tfsdk:"mcp_oci_floating_tag_policy"`
+	McpProbeRemotes              types.String `tfsdk:"mcp_probe_remotes"`
+	McpProbeRemotesLocked        types.Bool   `tfsdk:"mcp_probe_remotes_locked"`
+	McpRequireOciLabel           types.Bool   `tfsdk:"mcp_require_oci_label"`
+	McpRequireNamespaceGrant     types.Bool   `tfsdk:"mcp_require_namespace_grant"`
+	McpRemoteMode                types.String `tfsdk:"mcp_remote_mode"`
+	McpSandboxIntrospection      types.String `tfsdk:"mcp_sandbox_introspection"`
+	McpRequireBundleSignature    types.Bool   `tfsdk:"mcp_require_bundle_signature"`
+	McpRemoteSyncPaused          types.Bool   `tfsdk:"mcp_remote_sync_paused"`
 }
 
 // debianConfigModel maps the nested `debian` block (the Debian remote proxy
@@ -330,6 +350,28 @@ func (r *repositoryResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				MarkdownDescription: "Allowed npm full-name glob patterns (`*`/`?`) for an npm `remote` repository, e.g. `@acme/*` or `internal-*`. Additive to the scope allow-list managed by `artifactkeeper_repository_npm_scope_policy`.",
 				PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 			},
+			"repodata_mode": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Local RPM repositories: how repodata is produced (Artifact Keeper 1.12). `precomputed` (default) builds it in the background after each change, `on_request` renders it per request (read-your-writes).",
+				Validators:          []validator.String{stringvalidator.OneOf("precomputed", "on_request")},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"virtual_member_fallback": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Virtual repositories: what a download does while a higher-priority member is unavailable (Artifact Keeper 1.12). `available` (default) serves the next member, `strict` answers 503 so a lower member's copy is never served in its place.",
+				Validators:          []validator.String{stringvalidator.OneOf("available", "strict")},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"curation_source_repository_key": schema.StringAttribute{
+				Optional:            true,
+				MarkdownDescription: "Staging repositories: key of the Remote its curation sync ingests from (Artifact Keeper 1.12). Same format or package family, in a format with a curation sync (rpm, debian, the PyPI and npm families). Remove it to unlink.",
+			},
+			"curation_source_repo_id": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "UUID of the linked curation source, as the API reports it.",
+			},
 			"debian": schema.SingleNestedAttribute{
 				Optional:            true,
 				Computed:            true,
@@ -409,6 +451,9 @@ func (r *repositoryResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				},
 			},
 		},
+	}
+	for k, v := range mcpResourceAttributes() {
+		resp.Schema.Attributes[k] = v
 	}
 }
 
@@ -551,6 +596,17 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	createReq.Debian = debianReq
+	var cfg repositoryResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	createReq.RepodataMode = optionalString(cfg.RepodataMode)
+	createReq.VirtualMemberFallback = optionalString(cfg.VirtualMemberFallback)
+	createReq.CurationSourceRepositoryKey = optionalString(cfg.CurationSourceRepositoryKey)
+	mcp, diags := mcpSettingsFromModel(ctx, cfg)
+	resp.Diagnostics.Append(diags...)
+	createReq.McpSettings = mcp
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	if !plan.Members.IsNull() && plan.RepoType.ValueString() != "virtual" {
 		resp.Diagnostics.AddAttributeError(
@@ -584,6 +640,8 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	applyWriteOnlyRepoFields(&model, plan)
 	model.NpmAllowedNamePatterns = keepEmptyList(plan.NpmAllowedNamePatterns, model.NpmAllowedNamePatterns)
+	model.keepEmptyMcp(plan)
+	model.CurationSourceRepositoryKey = curationSourceKey(plan, model)
 	if !plan.Members.IsNull() {
 		var keys []string
 		resp.Diagnostics.Append(plan.Members.ElementsAs(ctx, &keys, false)...)
@@ -624,6 +682,8 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 	applyWriteOnlyRepoFields(&model, state)
 	model.NpmAllowedNamePatterns = keepEmptyList(state.NpmAllowedNamePatterns, model.NpmAllowedNamePatterns)
+	model.keepEmptyMcp(state)
+	model.CurationSourceRepositoryKey = curationSourceKey(state, model)
 	// Only reconcile membership when configured; leaving it null avoids a
 	// null-vs-empty diff for repos that don't use it.
 	if repo.RepoType == "virtual" && !state.Members.IsNull() {
@@ -747,6 +807,22 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	updateReq.Debian = debianReq
+	var cfg, prior repositoryResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
+	updateReq.RepodataMode = optionalString(cfg.RepodataMode)
+	updateReq.VirtualMemberFallback = optionalString(cfg.VirtualMemberFallback)
+	updateReq.CurationSourceRepositoryKey = optionalString(cfg.CurationSourceRepositoryKey)
+	if updateReq.CurationSourceRepositoryKey == nil && !prior.CurationSourceRepositoryKey.IsNull() {
+		unlink := ""
+		updateReq.CurationSourceRepositoryKey = &unlink
+	}
+	mcp, diags := mcpSettingsFromModel(ctx, cfg)
+	resp.Diagnostics.Append(diags...)
+	updateReq.McpSettings = mcp
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	if !plan.Members.IsNull() && plan.RepoType.ValueString() != "virtual" {
 		resp.Diagnostics.AddAttributeError(
@@ -770,6 +846,8 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 	applyWriteOnlyRepoFields(&model, plan)
 	model.NpmAllowedNamePatterns = keepEmptyList(plan.NpmAllowedNamePatterns, model.NpmAllowedNamePatterns)
+	model.keepEmptyMcp(plan)
+	model.CurationSourceRepositoryKey = curationSourceKey(plan, model)
 	if !plan.Members.IsNull() {
 		var keys []string
 		resp.Diagnostics.Append(plan.Members.ElementsAs(ctx, &keys, false)...)
@@ -856,8 +934,22 @@ func repositoryToModel(ctx context.Context, repo *client.Repository) (repository
 		OciTrustedBearerRealms:       types.ListNull(types.StringType),
 		NpmVirtualIsolateHostedNames: types.BoolNull(),
 		VirtualMetadataPartial:       types.BoolNull(),
+		RepodataMode:                 stringPointerValue(repo.RepodataMode),
+		VirtualMemberFallback:        stringPointerValue(repo.VirtualMemberFallback),
+		CurationSourceRepositoryKey:  types.StringNull(),
+		CurationSourceRepoID:         stringPointerValue(repo.CurationSourceRepoID),
 	}
+	diags.Append(model.setMcp(ctx, repo.McpSettings)...)
 	return model, diags
+}
+
+// curationSourceKey keeps the configured key while the API reports a link (it
+// answers with the id only), and drops it once the link is gone.
+func curationSourceKey(src, got repositoryResourceModel) types.String {
+	if got.CurationSourceRepoID.IsNull() {
+		return types.StringNull()
+	}
+	return src.CurationSourceRepositoryKey
 }
 
 // repoPostCreateUpdate builds a PATCH for the update-only settable fields

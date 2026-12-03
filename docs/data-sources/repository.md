@@ -37,6 +37,8 @@ data "artifactkeeper_repository" "docker" {
 - `curation_allow_unverified` (Boolean) Write-only; never returned by the API.
 - `curation_default_action` (String) Curation stance when no rule matches (`allow` or `review`).
 - `curation_enabled` (Boolean) Whether curation-rule enforcement is on for this repository.
+- `curation_source_repo_id` (String) UUID of the Remote a staging repository's curation sync ingests from, if linked.
+- `curation_source_repository_key` (String) Write-only, the API reports `curation_source_repo_id`.
 - `custom_user_agent` (String) Custom outbound User-Agent, if set.
 - `debian` (Attributes) Debian remote proxy filter, if set. (see [below for nested schema](#nestedatt--debian))
 - `description` (String)
@@ -46,6 +48,22 @@ data "artifactkeeper_repository" "docker" {
 - `id` (String) The ID of this resource.
 - `index_upstream_url` (String) Write-only; not returned by the API.
 - `is_public` (Boolean)
+- `mcp_auto_approve_namespaces` (List of String) Remote only: globs over the full server name approved on sync (`com.acme/*`). A bare namespace matches nothing and is refused.
+- `mcp_namespace_allow` (List of String) Namespace prefixes (letters, digits, `.` and `-`) servers may be published under.
+- `mcp_oci_floating_tag_policy` (String) Remote only: `pin` (default) or `hide`.
+- `mcp_package_policy` (String) Which repositories a server version's packages may come from: `own-repos` (default, the ones in `mcp_package_repos`) or `open`.
+- `mcp_package_repos` (Map of String) Backing repository key per package registry type (`npm`, `pypi`, `nuget`, `cargo`, `oci`, `mcpb`). Each must exist, match the type and be readable by the caller.
+- `mcp_probe_remotes` (String) Hosted and Remote: `off` (default), `hosted_only` or `all`.
+- `mcp_probe_remotes_locked` (Boolean) An instance administrator's lock on `mcp_probe_remotes` and `mcp_sandbox_introspection`. Instance administrators only.
+- `mcp_remote_mode` (String) Remote only: `allowlist` (default) or `mirror`.
+- `mcp_remote_posture` (String) Remote only: `approval_required` (default) or `allow_with_gates`.
+- `mcp_remote_posture_locked` (Boolean) Remote only: an instance administrator's lock on `mcp_remote_posture` and `mcp_auto_approve_namespaces`. Instance administrators only.
+- `mcp_remote_sync_paused` (Boolean) Remote only: the scheduled sync skips this repository. Set it on create to configure the Remote before its first sync.
+- `mcp_require_bundle_signature` (Boolean) Hosted and Remote: refuse MCPB bundle uploads whose signature does not verify.
+- `mcp_require_namespace_grant` (Boolean) Hosted and Remote: publishing needs a namespace-conditioned grant, not only repository write.
+- `mcp_require_oci_label` (Boolean) Refuse an OCI package whose image lacks a matching `io.modelcontextprotocol.server.name` label (default `false`: warn).
+- `mcp_sandbox_introspection` (String) Hosted and Remote: `off` (default) or `on` (queue sandboxed stdio introspection runs).
+- `mcp_server_deny` (List of String) Globs over the full server name (`com.evil/*`) refused on publish and hidden on serve. Deny wins over an approval.
 - `members` (List of String) For `virtual` repositories: ordered member repository keys. Null for non-virtual repositories.
 - `name` (String)
 - `npm_allowed_name_patterns` (List of String) Allowed npm full-name glob patterns, if set.
@@ -59,6 +77,7 @@ data "artifactkeeper_repository" "docker" {
 - `quota_bytes` (Number)
 - `repo_type` (String)
 - `repodata_depth` (Number) RPM repodata directory depth, if set.
+- `repodata_mode` (String) Local RPM repodata production mode (`precomputed` or `on_request`).
 - `storage_backend` (String) Write-only; not returned by the API.
 - `storage_used_bytes` (Number)
 - `trusted_gpg_key` (String, Sensitive) Write-only; never returned (see `has_trusted_gpg_key`).
@@ -67,6 +86,7 @@ data "artifactkeeper_repository" "docker" {
 - `upstream_auth_type` (String)
 - `upstream_url` (String)
 - `versioning_enabled` (Boolean) Whether first-class artifact versioning is enabled.
+- `virtual_member_fallback` (String) Virtual member fallback (`available` or `strict`).
 - `virtual_metadata_partial` (Boolean) Write-only; never returned by the API.
 - `visibility` (String) Who may read the repository: `public`, `internal` or `private`.
 
