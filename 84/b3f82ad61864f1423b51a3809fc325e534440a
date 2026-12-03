@@ -1,0 +1,102 @@
+internal/client/mcp_namespace_proof.go
+  s_7295de5a5caaa6::t_fe9461fbef2f36 1-49
+internal/provider/sso_oidc_group_resource.go
+  s_7295de5a5caaa6::t_47cf7dc5b87a34 1-136
+internal/provider/repository_setting_resource.go
+  s_7295de5a5caaa6::t_c841ca2976e58f 1-306
+internal/provider/mcp_namespace_proof_resource.go
+  s_7295de5a5caaa6::t_b28fdacfd262bc 1-178
+internal/client/repository_remote_settings.go
+  s_7295de5a5caaa6::t_7a89e850b77481 1-134
+internal/provider/v1_12_4_acc_test.go
+  s_7295de5a5caaa6::t_fcb5fd29293aba 1-248
+CHANGELOG.md
+  s_7295de5a5caaa6::t_322fa2ff9e0a64 12-15,31-32
+MAINTAINING.md
+  s_7295de5a5caaa6::t_f69d7db9ef8f16 44-47,413
+README.md
+  s_7295de5a5caaa6::t_94aaf408b54e90 15,20-22,28,31
+docs/resources/mcp_namespace_proof.md
+  s_7295de5a5caaa6::t_48bdd139942a78 1-54
+docs/resources/repository_on_upstream_not_found.md
+  s_7295de5a5caaa6::t_0750d9008d0f67 1-43
+docs/resources/repository_proxy_cache_cap.md
+  s_7295de5a5caaa6::t_8d4fa1d36400be 1-43
+docs/resources/repository_stale_if_error_grace.md
+  s_7295de5a5caaa6::t_fe3fafa0d77565 1-43
+docs/resources/repository_uncataloged_policy.md
+  s_7295de5a5caaa6::t_97b6d73993380f 1-43
+docs/resources/repository_upstream_mode.md
+  s_7295de5a5caaa6::t_f74fb90700cc36 1-43
+docs/resources/sso_oidc_group.md
+  s_7295de5a5caaa6::t_d05c51f2d5cd64 1-53
+examples/resources/artifactkeeper_mcp_namespace_proof/import.sh
+  s_7295de5a5caaa6::t_b5b12fa24c84e2 1
+examples/resources/artifactkeeper_mcp_namespace_proof/resource.tf
+  s_7295de5a5caaa6::t_0836efd8eb1a30 1-10
+examples/resources/artifactkeeper_repository_on_upstream_not_found/import.sh
+  s_7295de5a5caaa6::t_061fa3501a36c2 1
+examples/resources/artifactkeeper_repository_on_upstream_not_found/resource.tf
+  s_7295de5a5caaa6::t_43f62d288cd683 1-5
+examples/resources/artifactkeeper_repository_proxy_cache_cap/import.sh
+  s_7295de5a5caaa6::t_3372b78b0dfb11 1
+examples/resources/artifactkeeper_repository_proxy_cache_cap/resource.tf
+  s_7295de5a5caaa6::t_01f9eb52bd2e0a 1-5
+examples/resources/artifactkeeper_repository_stale_if_error_grace/import.sh
+  s_7295de5a5caaa6::t_008ed9a9b5df04 1
+examples/resources/artifactkeeper_repository_stale_if_error_grace/resource.tf
+  s_7295de5a5caaa6::t_872fa2c6ce45d6 1-5
+examples/resources/artifactkeeper_repository_uncataloged_policy/import.sh
+  s_7295de5a5caaa6::t_e183144f5622c6 1
+examples/resources/artifactkeeper_repository_uncataloged_policy/resource.tf
+  s_7295de5a5caaa6::t_5357faf5177021 1-5
+examples/resources/artifactkeeper_repository_upstream_mode/import.sh
+  s_7295de5a5caaa6::t_d07ac1952e9b9a 1
+examples/resources/artifactkeeper_repository_upstream_mode/resource.tf
+  s_7295de5a5caaa6::t_e1c018ebc0301d 1-5
+examples/resources/artifactkeeper_sso_oidc_group/import.sh
+  s_7295de5a5caaa6::t_b40b954e2834d0 1-2
+examples/resources/artifactkeeper_sso_oidc_group/resource.tf
+  s_7295de5a5caaa6::t_028afda8c7e24c 1-13
+internal/client/sso_oidc.go
+  s_7295de5a5caaa6::t_db9db6d056ca67 76-98
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_d2bee171829a9a 210-216
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_dfdea6d47cd5c6 31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "84b3f82ad61864f1423b51a3809fc325e534440a",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "carried": {
+      "total": {
+        "input_tokens": 26,
+        "output_tokens": 8870,
+        "cache_creation_input_tokens": 19231,
+        "cache_read_input_tokens": 3939699
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 26,
+          "output_tokens": 8870,
+          "cache_creation_input_tokens": 19231,
+          "cache_read_input_tokens": 3939699
+        }
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
