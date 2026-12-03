@@ -12,22 +12,23 @@ Requires Terraform 1.5.7+ or OpenTofu. Tracks Artifact Keeper **1.12.1** (see
 
 ## What you can manage
 
-56 resources and 4 data sources. Each row is a job you'd otherwise do by clicking through
+63 resources and 4 data sources. Each row is a job you'd otherwise do by clicking through
 the admin UI; [`docs/`](docs/) has the full schema for every resource.
 
 | What you want to do | Resources |
 |---|---|
-| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership | `repository` |
-| Tune a repository's proxy behaviour: cache TTL, upstream credentials, egress proxy, path rewrites, npm scope limits, PyPI tracks | `repository_cache_ttl`, `repository_upstream_auth`, `repository_egress_proxy`, `repository_routing_rules`, `repository_upstream_filter`, `repository_npm_scope_policy`, `repository_pypi_track` |
-| Gate what enters a repository: vulnerability scanning, age-based holds on fresh upstream releases, curation rules | `repository_security`, `age_gate`, `curation_rule`, `repository_allowlist` |
+| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership, MCP registry policy | `repository` |
+| Tune a repository's proxy behaviour: cache TTL and size cap, cache-only mode, stale serving and upstream deletes, upstream credentials, egress proxy, path rewrites, npm scope limits, PyPI tracks | `repository_cache_ttl`, `repository_proxy_cache_cap`, `repository_upstream_mode`, `repository_stale_if_error_grace`, `repository_on_upstream_not_found`, `repository_upstream_auth`, `repository_egress_proxy`, `repository_routing_rules`, `repository_upstream_filter`, `repository_npm_scope_policy`, `repository_pypi_track` |
+| Gate what enters a repository: vulnerability scanning, age-based holds on fresh upstream releases, curation rules | `repository_security`, `repository_uncataloged_policy`, `age_gate`, `curation_rule`, `repository_allowlist` |
 | Expire and clean up artifacts on a schedule | `lifecycle_policy` |
 | Promote artifacts between staging and release repositories, with rules and quality bars | `promotion_rule`, `repository_release_target`, `quality_gate`, `security_policy`, `license_policy` |
 | Sign metadata and artifacts, and manage the signing keys | `signing_key`, `repository_signing_config` |
 | Onboard teams: projects, groups, users, per-repository permissions | `project`, `project_membership`, `group`, `group_membership`, `user`, `user_role_assignment`, `permission` |
 | Issue credentials for CI: service accounts, scoped tokens, per-repo tokens, keyless OIDC from your CI provider | `service_account`, `service_account_token`, `api_token`, `user_api_token`, `repo_token`, `ci_oidc_provider`, `ci_oidc_identity_mapping` |
-| Wire up SSO against your IdP, require 2FA of local accounts, and bound how long a minted API token lives | `sso_oidc`, `sso_saml`, `sso_ldap`, `totp_policy`, `token_policy` |
+| Wire up SSO against your IdP, require 2FA of local accounts, and bound how long a minted API token lives | `sso_oidc`, `sso_oidc_group`, `sso_saml`, `sso_ldap`, `totp_policy`, `token_policy` |
 | Replicate between instances and target peers by label | `peer`, `peer_repository_subscription`, `peer_instance_label`, `peer_network_profile`, `sync_policy`, `remote_instance` |
 | Import from a legacy registry (Nexus, Artifactory) | `migration_source`, `migration_job` |
+| Prove ownership of an MCP namespace's domain | `mcp_namespace_proof` |
 | Notify on events | `webhook`, `email_subscription` |
 | Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
 | Announce maintenance windows in the UI and on API responses | `system_banner` |

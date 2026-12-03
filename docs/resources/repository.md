@@ -53,6 +53,18 @@ resource "artifactkeeper_repository" "debian_proxy" {
   }
 }
 
+# A hosted MCP registry whose servers may only ship npm packages from npm-local.
+resource "artifactkeeper_repository" "mcp" {
+  key                 = "mcp-local"
+  name                = "MCP servers"
+  format              = "mcp"
+  repo_type           = "local"
+  mcp_package_policy  = "own-repos"
+  mcp_package_repos   = { npm = "npm-local" }
+  mcp_namespace_allow = ["com.acme"]
+  mcp_server_deny     = ["com.evil/*"]
+}
+
 # Import an existing repository by its key:
 #   terraform import artifactkeeper_repository.docker_local docker-local
 ```
@@ -77,12 +89,29 @@ resource "artifactkeeper_repository" "debian_proxy" {
 - `curation_allow_unverified` (Boolean) Opt into ingesting unverified upstream metadata on the keyless RPM curation-sync path. Omit or `false` for the fail-closed default. Write-only, the API never returns it.
 - `curation_default_action` (String) Stance applied when no curation rule matches: `allow` or `review`. (`block` is rejected; use block rules for specific packages.)
 - `curation_enabled` (Boolean) Enforce curation rules on this repository's proxy paths (blocks downloads that fail curation). Defaults to `false`.
+- `curation_source_repository_key` (String) Staging repositories: key of the Remote its curation sync ingests from (Artifact Keeper 1.12). Same format or package family, in a format with a curation sync (rpm, debian, the PyPI and npm families). Remove it to unlink.
 - `custom_user_agent` (String) Custom `User-Agent` for outbound requests to the upstream (`remote` repos only). Max 256 characters.
 - `debian` (Attributes) Debian remote (proxy) distribution/component/architecture filter. Only valid for Debian `remote` repositories. Empty or `["*"]` lists proxy everything. Unset fields keep the server default; once the block is set, widen it by setting empty lists rather than dropping the block. (see [below for nested schema](#nestedatt--debian))
 - `description` (String) Free-form description of the repository.
 - `format_key` (String) Custom format key for a WASM plugin format handler (e.g. `rpm-custom`). Changing this forces a new repository.
 - `index_upstream_url` (String) Separate index host for Cargo registries that split index and downloads (e.g. `https://index.crates.io`). Write-only in the API.
 - `is_public` (Boolean) Whether anonymous (unauthenticated) users may download artifacts. Defaults to `false`. The legacy view of `visibility` (`true` is `public`); set one or the other.
+- `mcp_auto_approve_namespaces` (List of String) Remote only: globs over the full server name approved on sync (`com.acme/*`). A bare namespace matches nothing and is refused. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_namespace_allow` (List of String) Namespace prefixes (letters, digits, `.` and `-`) servers may be published under. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_oci_floating_tag_policy` (String) Remote only: `pin` (default) or `hide`. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_package_policy` (String) Which repositories a server version's packages may come from: `own-repos` (default, the ones in `mcp_package_repos`) or `open`. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_package_repos` (Map of String) Backing repository key per package registry type (`npm`, `pypi`, `nuget`, `cargo`, `oci`, `mcpb`). Each must exist, match the type and be readable by the caller. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_probe_remotes` (String) Hosted and Remote: `off` (default), `hosted_only` or `all`. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_probe_remotes_locked` (Boolean) An instance administrator's lock on `mcp_probe_remotes` and `mcp_sandbox_introspection`. Instance administrators only. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_remote_mode` (String) Remote only: `allowlist` (default) or `mirror`. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_remote_posture` (String) Remote only: `approval_required` (default) or `allow_with_gates`. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_remote_posture_locked` (Boolean) Remote only: an instance administrator's lock on `mcp_remote_posture` and `mcp_auto_approve_namespaces`. Instance administrators only. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_remote_sync_paused` (Boolean) Remote only: the scheduled sync skips this repository. Set it on create to configure the Remote before its first sync. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_require_bundle_signature` (Boolean) Hosted and Remote: refuse MCPB bundle uploads whose signature does not verify. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_require_namespace_grant` (Boolean) Hosted and Remote: publishing needs a namespace-conditioned grant, not only repository write. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_require_oci_label` (Boolean) Refuse an OCI package whose image lacks a matching `io.modelcontextprotocol.server.name` label (default `false`: warn). MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_sandbox_introspection` (String) Hosted and Remote: `off` (default) or `on` (queue sandboxed stdio introspection runs). MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
+- `mcp_server_deny` (List of String) Globs over the full server name (`com.evil/*`) refused on publish and hidden on serve. Deny wins over an approval. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.
 - `members` (List of String) For `virtual` repositories: ordered list of member repository keys to aggregate. List order sets resolution priority (first = highest). Managed authoritatively when set; omit to leave membership unmanaged. Not valid for non-virtual repositories.
 - `npm_allowed_name_patterns` (List of String) Allowed npm full-name glob patterns (`*`/`?`) for an npm `remote` repository, e.g. `@acme/*` or `internal-*`. Additive to the scope allow-list managed by `artifactkeeper_repository_npm_scope_policy`.
 - `npm_virtual_isolate_hosted_names` (Boolean) Virtual npm repositories: a package name published to a hosted member never resolves from an upstream member (Artifact Keeper 1.11.0), closing dependency confusion. Write-only in the API.
@@ -94,10 +123,12 @@ resource "artifactkeeper_repository" "debian_proxy" {
 - `quarantine_enabled` (Boolean) Hold newly uploaded artifacts in quarantine until they are scanned. Defaults to the instance-wide setting when unset.
 - `quota_bytes` (Number) Storage quota in bytes. Omit for unlimited.
 - `repodata_depth` (Number) Hosted RPM repositories: directory depth at which independent YUM/DNF metadata is generated (Artifact Keeper 1.11.0). `0` (default) is one `repodata/` at the root; `1` gives one per top-level directory, and so on. Changeable only while the repository is empty.
+- `repodata_mode` (String) Local RPM repositories: how repodata is produced (Artifact Keeper 1.12). `precomputed` (default) builds it in the background after each change, `on_request` renders it per request (read-your-writes).
 - `storage_backend` (String) Override the storage backend for this repository. Non-admins may only use the default. Changing this forces a new repository.
 - `trusted_gpg_key` (String) ASCII-armored OpenPGP **public** key trusted to sign an RPM curation remote's `repomd.xml`. Write-only, the API never returns it (see `has_trusted_gpg_key`).
 - `upstream_url` (String) Upstream registry URL for `remote` (pull-through cache) repositories. Changing this forces a new repository.
 - `versioning_enabled` (Boolean) Enable first-class artifact versioning (Generic/Mlmodel repos append immutable revisions instead of overwriting). Defaults to `false`.
+- `virtual_member_fallback` (String) Virtual repositories: what a download does while a higher-priority member is unavailable (Artifact Keeper 1.12). `available` (default) serves the next member, `strict` answers 503 so a lower member's copy is never served in its place.
 - `virtual_metadata_partial` (Boolean) Virtual repositories: when a member's metadata cannot be fetched, serve the merge of the members that answered instead of failing with 502 (Artifact Keeper 1.11.0). Write-only in the API.
 - `visibility` (String) Who may read the repository (Artifact Keeper 1.11.0): `public` (anyone, including anonymous), `internal` (any authenticated principal) or `private` (only principals holding a grant). Supersedes `is_public`, which cannot express `internal`.
 
@@ -105,6 +136,7 @@ resource "artifactkeeper_repository" "debian_proxy" {
 
 - `allow_anonymous_access` (Boolean) Convenience alias reported by the API; always equal to `is_public`.
 - `created_at` (String) RFC 3339 creation timestamp.
+- `curation_source_repo_id` (String) UUID of the linked curation source, as the API reports it.
 - `has_trusted_gpg_key` (Boolean) Whether a trusted upstream GPG public key is configured.
 - `id` (String) Repository UUID assigned by Artifact Keeper.
 - `storage_used_bytes` (Number) Current storage consumed by the repository, in bytes.

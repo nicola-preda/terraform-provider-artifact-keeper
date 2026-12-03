@@ -40,6 +40,11 @@ not need changes unless a **consumed** endpoint/field changed.
 | Validated against | **Artifact Keeper 1.12.1** (2026-11-18) |
 | Provider changes needed | none, 1.12.1 is 1.12.0 plus the Windows build fix (`services/oci_rootfs.rs`) and a dependency update |
 | Acceptance suite | run live against the `ghcr.io` 1.12.1 image with `docker-compose.test.yml` on 2026-11-18: 20/20 |
+| Artifact Keeper 1.12.4 | run live against the `ghcr.io` 1.12.4 image on 2026-12-03: acceptance 25/25, a production-shaped config (89 resources) plus the extras, empty-list and write-only configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10 (write-only attributes on 1.13.11 only) |
+
+1.12.4 (64 commits over 1.12.2) keeps the documented route table identical, 583 routes at both tags. The only request field added is `CreateUserApiTokenRequest.repo_selector` (#5643), so `artifactkeeper_user_api_token.repo_selector` works from 1.12.4 on and older backends refuse it (the struct is `deny_unknown_fields`). Two behaviours changed with no schema change: an unknown `/api/v1` path answers a plain 404 `Not found` instead of falling through to the format routes (#5656), and a repository create or update that sets `versioning_enabled` on a format it does nothing for answers with a `Warning: 299` header (#6063). `release/1.12.x` holds 8 unreleased fixes past 1.12.4 (proxy retries, npm attestation URLs, conda upload timeouts, Hugging Face revalidation, scanner lockfiles, a permissions query), none of them API shape.
+
+Coverage against 1.12.4, both ways: 313 documented write routes, the provider calls 116 (plus the unannotated `PUT .../npm-scope-policy`, the profile token routes and the `/{action}` enable toggles). Of the 197 it does not call, the configuration ones were the Remote knobs (`upstream-mode`, `on-upstream-not-found`, `stale-if-error-grace`, `proxy-cache-cap`), `security/uncataloged-policy`, `admin/mcp/namespace-proofs` and `admin/sso/oidc/{id}/groups`, all modelled now, plus the repository fields `repodata_mode`, `virtual_member_fallback`, `curation_source_repository_key` and the 16 flat MCP settings. The rest are runtime actions, data plane, auth flows, incremental variants of whole-set writes (`POST/DELETE .../members/{key}`, `PUT/DELETE .../lifecycle/{id}/repositories/{id}`, the whole-set label `PUT`s) or `POST /repositories/{key}/environments`, which ingests a lockfile (CI data, not configuration). Web 1.12.1 (SDK 1.7.0 plus its hand-written calls) makes 194 writes, 107 not called by the provider, all in the same buckets, and its rate-limit exemption page still calls routes the backend lacks. OIDC `admin_group` is `attribute_mapping.admin_group`, which `sso_oidc` already owns. `upstream_mode`, `egress_proxy`, `member_repos` and the npm scope fields on `CreateRepositoryRequest` stay off `repository`: their own resources own them.
 
 1.12.1 (one commit over 1.12.0) touches no handler, model, route or migration, only `services/oci_rootfs.rs`, the OpenAPI version string, release files and `Cargo.lock`.
 
@@ -406,7 +411,7 @@ For a big jump, fan the per-row diffs out across parallel workers.
 
 ## Capability gaps (backend offers, provider doesn't model)
 
-Not bugs; scope decisions. Current as of v1.11.0 (**56 resources + 4 data sources**).
+Not bugs; scope decisions. Current as of the 1.12.4 pass (**63 resources + 4 data sources**).
 The backend has ~90 handler modules; most are package wire protocols or imperative
 actions that aren't IaC. Every whole-object endpoint is modelled, the per-repository
 sub-config endpoints have `repository_*` resources (`repository_security`,

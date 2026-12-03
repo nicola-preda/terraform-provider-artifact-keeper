@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_proxy_cache_cap.npm_proxy npm-remote

@@ -73,3 +73,26 @@ func (c *Client) UpdateOidcConfig(ctx context.Context, id string, req OidcConfig
 func (c *Client) DeleteOidcConfig(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/admin/sso/oidc/"+url.PathEscape(id), nil, nil)
 }
+
+// OidcManagedGroup is the POST /admin/sso/oidc/{id}/groups response: a group
+// owned by the OIDC provider, created without members ahead of first login.
+type OidcManagedGroup struct {
+	ID                 string `json:"id"`
+	Name               string `json:"name"`
+	ExternalSource     string `json:"external_source"`
+	ExternalProviderID string `json:"external_provider_id"`
+}
+
+type preprovisionOidcGroupRequest struct {
+	Name string `json:"name"`
+}
+
+// PreprovisionOidcGroup is idempotent for the same provider and name. Remove
+// the group with DeleteGroup.
+func (c *Client) PreprovisionOidcGroup(ctx context.Context, providerID, name string) (*OidcManagedGroup, error) {
+	var out OidcManagedGroup
+	if err := c.do(ctx, http.MethodPost, "/admin/sso/oidc/"+url.PathEscape(providerID)+"/groups", preprovisionOidcGroupRequest{Name: name}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

@@ -1,0 +1,1 @@
+terraform import artifactkeeper_mcp_namespace_proof.acme 0b7c6f1e-3d2a-4c8e-9f10-2a6b5c4d3e21

@@ -38,5 +38,17 @@ resource "artifactkeeper_repository" "debian_proxy" {
   }
 }
 
+# A hosted MCP registry whose servers may only ship npm packages from npm-local.
+resource "artifactkeeper_repository" "mcp" {
+  key                 = "mcp-local"
+  name                = "MCP servers"
+  format              = "mcp"
+  repo_type           = "local"
+  mcp_package_policy  = "own-repos"
+  mcp_package_repos   = { npm = "npm-local" }
+  mcp_namespace_allow = ["com.acme"]
+  mcp_server_deny     = ["com.evil/*"]
+}
+
 # Import an existing repository by its key:
 #   terraform import artifactkeeper_repository.docker_local docker-local
