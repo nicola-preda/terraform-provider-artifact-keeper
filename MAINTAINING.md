@@ -37,10 +37,9 @@ not need changes unless a **consumed** endpoint/field changed.
 
 | | |
 |---|---|
-| Validated against | **Artifact Keeper 1.12.1** (2026-11-18) |
-| Provider changes needed | none, 1.12.1 is 1.12.0 plus the Windows build fix (`services/oci_rootfs.rs`) and a dependency update |
-| Acceptance suite | run live against the `ghcr.io` 1.12.1 image with `docker-compose.test.yml` on 2026-11-18: 20/20 |
-| Artifact Keeper 1.12.4 | run live against the `ghcr.io` 1.12.4 image on 2026-12-03: acceptance 25/25, a production-shaped config (89 resources) plus the extras, empty-list and write-only configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10 (write-only attributes on 1.13.11 only) |
+| Validated against | **Artifact Keeper 1.12.4** (2026-12-03) |
+| Provider changes needed | none for the existing resources, `user_api_token.repo_selector` needs 1.12.4, plus the 1.12 configuration endpoints and fields now modelled |
+| Acceptance suite | run live against the `ghcr.io` 1.12.4 image on 2026-12-03: acceptance 25/25, a production-shaped config (89 resources) plus the extras, empty-list and write-only configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10 (write-only attributes on 1.13.11 only) |
 
 1.12.4 (64 commits over 1.12.2) keeps the documented route table identical, 583 routes at both tags. The only request field added is `CreateUserApiTokenRequest.repo_selector` (#5643), so `artifactkeeper_user_api_token.repo_selector` works from 1.12.4 on and older backends refuse it (the struct is `deny_unknown_fields`). Two behaviours changed with no schema change: an unknown `/api/v1` path answers a plain 404 `Not found` instead of falling through to the format routes (#5656), and a repository create or update that sets `versioning_enabled` on a format it does nothing for answers with a `Warning: 299` header (#6063). `release/1.12.x` holds 8 unreleased fixes past 1.12.4 (proxy retries, npm attestation URLs, conda upload timeouts, Hugging Face revalidation, scanner lockfiles, a permissions query), none of them API shape.
 
@@ -602,7 +601,7 @@ edit those and run `go generate ./...`; don't hand-edit `docs/`.
 
 ## Acceptance tests
 
-`docker-compose.test.yml` boots a minimal 1.12.1 backend (Postgres + OpenSearch + the
+`docker-compose.test.yml` boots a minimal 1.12.4 backend (Postgres + OpenSearch + the
 pinned backend image; `ADMIN_PASSWORD=admin`, `JWT_SECRET` must be ≥32 chars). Run:
 
 ```sh

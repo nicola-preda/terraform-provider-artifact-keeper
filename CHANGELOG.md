@@ -7,6 +7,10 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+## [1.12.4] - 2026-12-04
+
+Validated against Artifact Keeper 1.12.4. Every configuration write of 1.12.4 is modelled. `repo_selector` on `artifactkeeper_user_api_token` needs 1.12.4, the rest works from 1.12.0 on.
+
 ### Added
 
 - **Every configuration write of Artifact Keeper 1.12.4 is now modelled.** Seven new resources: `artifactkeeper_repository_upstream_mode` (cache-only Remotes), `artifactkeeper_repository_on_upstream_not_found` (keep a cached copy the upstream deleted), `artifactkeeper_repository_stale_if_error_grace`, `artifactkeeper_repository_proxy_cache_cap`, `artifactkeeper_repository_uncataloged_policy`, `artifactkeeper_mcp_namespace_proof` (its `challenge` feeds a DNS or web resource) and `artifactkeeper_sso_oidc_group` (an OIDC-owned group created before the first login, so it can be granted in the same apply)
@@ -23,6 +27,7 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ### Fixed
 
+- `artifactkeeper_lifecycle_policy` with `enabled = false` was created enabled and switched off by a follow-up update, so it ran briefly. The create request now sends `enabled` (Artifact Keeper 1.9.0+), the follow-up update stays for older servers (#19, @TimStricker)
 - Updating an `artifactkeeper_promotion_rule` that does not set `allowed_licenses` failed with an inconsistent result (`was null, but now []`): the update sends an empty list, which the server echoes back. An unset list now stays unset
 - Removing `password` from an `artifactkeeper_user` config kept the old value in state, which Terraform reports as an inconsistent result. The password is left as is on the server and dropped from state
 
