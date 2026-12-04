@@ -172,9 +172,15 @@ func (r *lifecyclePolicyResource) Create(ctx context.Context, req resource.Creat
 	}
 	repoIDs, d := setToStringSlice(ctx, plan.RepositoryIDs)
 	resp.Diagnostics.Append(d...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	createReq.RepositoryIDs = repoIDs
 	if !plan.Description.IsNull() {
 		createReq.Description = plan.Description.ValueStringPointer()
+	}
+	if v := optionalBool(plan.Enabled); v != nil {
+		createReq.Enabled = v
 	}
 	if !plan.Priority.IsNull() && !plan.Priority.IsUnknown() {
 		createReq.Priority = plan.Priority.ValueInt64Pointer()
@@ -189,8 +195,8 @@ func (r *lifecyclePolicyResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	// `enabled` is not accepted on create (new policies are always enabled).
-	// Apply the desired value with a follow-up partial update when different.
+	// Pre-1.9.0 servers ignore `enabled` on create and always create the policy
+	// enabled. Fall back to a partial update when the created state differs.
 	if !plan.Enabled.IsNull() && !plan.Enabled.IsUnknown() && plan.Enabled.ValueBool() != policy.Enabled {
 		policy, err = r.client.UpdateLifecyclePolicy(ctx, policy.ID, client.UpdateLifecyclePolicyRequest{
 			Enabled: plan.Enabled.ValueBoolPointer(),
