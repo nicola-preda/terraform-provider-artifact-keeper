@@ -82,6 +82,14 @@ resource "artifactkeeper_lifecycle_policy" "assigned" {
   enabled        = false
 }
 
+resource "artifactkeeper_lifecycle_policy" "assigned_single" {
+  name           = "tf-acc-111-assigned-single"
+  policy_type    = "max_age_days"
+  config         = jsonencode({ max_age_days = 90 })
+  repository_ids = [artifactkeeper_repository.local.id]
+  enabled        = false
+}
+
 resource "artifactkeeper_lifecycle_policy" "global" {
   name           = "tf-acc-111-global"
   policy_type    = "max_age_days"
@@ -143,6 +151,9 @@ resource "artifactkeeper_security_policy" "origin" {
 					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned", "repository_ids.#", "2"),
 					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned", "applies_to_all", "false"),
 					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned", "enabled", "false"),
+					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned_single", "repository_ids.#", "1"),
+					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned_single", "applies_to_all", "false"),
+					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.assigned_single", "enabled", "false"),
 					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.global", "applies_to_all", "true"),
 					resource.TestCheckResourceAttr("artifactkeeper_lifecycle_policy.global", "enabled", "false"),
 					resource.TestCheckResourceAttr("artifactkeeper_permission.anonymous", "allowed_cidrs.#", "2"),

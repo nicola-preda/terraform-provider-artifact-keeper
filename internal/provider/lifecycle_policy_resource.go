@@ -209,6 +209,12 @@ func (r *lifecyclePolicyResource) Create(ctx context.Context, req resource.Creat
 
 	state, d := lifecyclePolicyToModel(ctx, policy)
 	resp.Diagnostics.Append(d...)
+	// Migration 233's trigger projects a single-element repository_ids onto the
+	// legacy repository_id column. Keep repository_id null when not configured
+	// so Terraform does not see an unexpected value on a non-Computed attribute.
+	if plan.RepositoryID.IsNull() {
+		state.RepositoryID = types.StringNull()
+	}
 	state.Config = plan.Config // preserve the configured JSON encoding verbatim
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
@@ -232,6 +238,9 @@ func (r *lifecyclePolicyResource) Read(ctx context.Context, req resource.ReadReq
 
 	refreshed, d := lifecyclePolicyToModel(ctx, policy)
 	resp.Diagnostics.Append(d...)
+	if !state.Name.IsNull() && state.RepositoryID.IsNull() {
+		refreshed.RepositoryID = types.StringNull()
+	}
 	// Keep the configured JSON encoding when it is semantically equal to what the
 	// API returns, so cosmetic differences (whitespace, key order) don't surface
 	// as perpetual diffs. Only overwrite it when the config genuinely drifted.
@@ -294,6 +303,9 @@ func (r *lifecyclePolicyResource) Update(ctx context.Context, req resource.Updat
 
 	state, d := lifecyclePolicyToModel(ctx, policy)
 	resp.Diagnostics.Append(d...)
+	if plan.RepositoryID.IsNull() {
+		state.RepositoryID = types.StringNull()
+	}
 	state.Config = plan.Config // preserve the configured JSON encoding verbatim
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
