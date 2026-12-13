@@ -1,0 +1,50 @@
+docs/resources/repository_upstream_limits.md
+  s_7295de5a5caaa6::t_82053a07ee2d62 1-49
+examples/resources/artifactkeeper_repository_upstream_limits/import.sh
+  s_7295de5a5caaa6::t_ed7c008ab2a89a 1
+examples/resources/artifactkeeper_repository_upstream_limits/resource.tf
+  s_7295de5a5caaa6::t_90bc885f678900 1-7
+internal/client/repository_remote_settings.go
+  s_7295de5a5caaa6::t_d882c0ec0f5d44 135-157
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_0fdc474f0b8c93 215
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_4cbd8b0eb29569 31-32
+internal/provider/repository_upstream_limits_resource.go
+  s_7295de5a5caaa6::t_c07722c1cf8e86 1-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4b7c4e1a0bc4eed6ce3cca7dbc7ff9adb06f9dae",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "carried": {
+      "total": {
+        "input_tokens": 18,
+        "output_tokens": 10364,
+        "cache_creation_input_tokens": 17016,
+        "cache_read_input_tokens": 1629208
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 18,
+          "output_tokens": 10364,
+          "cache_creation_input_tokens": 17016,
+          "cache_read_input_tokens": 1629208
+        }
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
