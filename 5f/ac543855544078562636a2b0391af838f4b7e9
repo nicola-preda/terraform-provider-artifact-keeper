@@ -1,0 +1,22 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_49589802b94001 10-17
+MAINTAINING.md
+  s_7295de5a5caaa6::t_4330a45cd9a79e 40-44,415,606
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5fac543855544078562636a2b0391af838f4b7e9",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
