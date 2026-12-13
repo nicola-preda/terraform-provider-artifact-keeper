@@ -1,0 +1,26 @@
+README.md
+  s_7295de5a5caaa6::t_4bcc4026358b77 10
+docker-compose.test.yml
+  s_7295de5a5caaa6::t_8d83b1269d226f 1,45
+docs/index.md
+  s_7295de5a5caaa6::t_18bef1a7313271 5,10
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_2943aaed81749f 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eea4d25f3cb38fbea2649fa25ce0b33e38f2915f",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
