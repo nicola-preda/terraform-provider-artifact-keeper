@@ -37,9 +37,11 @@ not need changes unless a **consumed** endpoint/field changed.
 
 | | |
 |---|---|
-| Validated against | **Artifact Keeper 1.12.4** (2026-12-03) |
-| Provider changes needed | none for the existing resources, `user_api_token.repo_selector` needs 1.12.4, plus the 1.12 configuration endpoints and fields now modelled |
-| Acceptance suite | run live against the `ghcr.io` 1.12.4 image on 2026-12-03: acceptance 25/25, a production-shaped config (89 resources) plus the extras, empty-list and write-only configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10 (write-only attributes on 1.13.11 only) |
+| Validated against | **Artifact Keeper 1.13.0** (2026-12-08) |
+| Provider changes needed | none for the existing resources, plus the 1.13 configuration endpoint and fields now modelled |
+| Acceptance suite | run live against the `ghcr.io` 1.13.0 image (arm64) on 2026-12-13: acceptance 26/26, the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.9 |
+
+1.13.0 (185 commits over 1.12.4) moved or removed no route the provider calls. The documented route table gains eleven routes, the only configuration one is `GET/PUT /repositories/{key}/upstream-limits` (#6400, `max_object_bytes` and `bytes_per_day` of a Remote, a `PUT` replaces both), now `artifactkeeper_repository_upstream_limits`. The rest are runtime: build deletion (`DELETE /builds/{id}`, `POST /builds/delete`), conda warm-from-lockfile jobs (`/conda/{key}/warm`), the conda alias map reload and the vulnerability DB status read. Three settable fields arrived on existing objects, all modelled: `composer_upstream_search` (#6332) and `generic_forwarded_query_params` (#6563) on the repository, and `build_retention_days` / `build_retention_keep_last` on `/admin/settings`. The backend answers `generic_forwarded_query_params` sorted, so the attribute is a set. The struct diff's removals are retypes to `Option` (health score and grade, now nullable for unrated artifacts) and `QuarantineState` renamed `QuarantineStatus`, neither read by the provider. Web has no 1.13 tag (web 1.12.2 pairs with backend 1.12.7), web `main` only adds the build retention settings.
 
 1.12.4 (64 commits over 1.12.2) keeps the documented route table identical, 583 routes at both tags. The only request field added is `CreateUserApiTokenRequest.repo_selector` (#5643), so `artifactkeeper_user_api_token.repo_selector` works from 1.12.4 on and older backends refuse it (the struct is `deny_unknown_fields`). Two behaviours changed with no schema change: an unknown `/api/v1` path answers a plain 404 `Not found` instead of falling through to the format routes (#5656), and a repository create or update that sets `versioning_enabled` on a format it does nothing for answers with a `Warning: 299` header (#6063). `release/1.12.x` holds 8 unreleased fixes past 1.12.4 (proxy retries, npm attestation URLs, conda upload timeouts, Hugging Face revalidation, scanner lockfiles, a permissions query), none of them API shape.
 
@@ -410,7 +412,7 @@ For a big jump, fan the per-row diffs out across parallel workers.
 
 ## Capability gaps (backend offers, provider doesn't model)
 
-Not bugs; scope decisions. Current as of the 1.12.4 pass (**63 resources + 4 data sources**).
+Not bugs; scope decisions. Current as of the 1.13.0 pass (**64 resources + 4 data sources**).
 The backend has ~90 handler modules; most are package wire protocols or imperative
 actions that aren't IaC. Every whole-object endpoint is modelled, the per-repository
 sub-config endpoints have `repository_*` resources (`repository_security`,
@@ -601,7 +603,7 @@ edit those and run `go generate ./...`; don't hand-edit `docs/`.
 
 ## Acceptance tests
 
-`docker-compose.test.yml` boots a minimal 1.12.4 backend (Postgres + OpenSearch + the
+`docker-compose.test.yml` boots a minimal 1.13.0 backend (Postgres + OpenSearch + the
 pinned backend image; `ADMIN_PASSWORD=admin`, `JWT_SECRET` must be ≥32 chars). Run:
 
 ```sh

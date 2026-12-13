@@ -7,6 +7,14 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+Validated against Artifact Keeper 1.13.0. Every configuration write of 1.13.0 is modelled, the new attributes and resource need 1.13.0 and the rest works from 1.12.0 on.
+
+### Added
+
+- **`artifactkeeper_repository_upstream_limits`** (Artifact Keeper 1.13.0): the largest object a Remote reads from its upstream (`max_object_bytes`) and its daily upstream byte budget (`bytes_per_day`). Destroying it removes both limits
+- On `artifactkeeper_repository`, in place: `composer_upstream_search` (Composer Remote, forward `search.json` upstream) and `generic_forwarded_query_params` (Generic Remote, query parameters forwarded upstream, a set since the backend sorts it). The same fields are on `data.artifactkeeper_repository`
+- `build_retention_days` and `build_retention_keep_last` on `artifactkeeper_system_settings`, null and never sent on older backends
+
 ## [1.12.4] - 2026-12-04
 
 Validated against Artifact Keeper 1.12.4. Every configuration write of 1.12.4 is modelled. `repo_selector` on `artifactkeeper_user_api_token` needs 1.12.4, the rest works from 1.12.0 on.
