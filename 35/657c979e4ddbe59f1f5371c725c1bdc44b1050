@@ -24,6 +24,20 @@ examples/resources/artifactkeeper_system_settings/resource.tf
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 49,
+    "ai_accepted": 49,
+    "git_diff_deleted_lines": 0,
+    "git_diff_added_lines": 49,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 49,
+        "ai_accepted": 49
+      }
+    }
+  },
   "token_usage": {
     "carried": {
       "total": {
