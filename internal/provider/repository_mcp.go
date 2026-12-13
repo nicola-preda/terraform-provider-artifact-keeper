@@ -100,6 +100,15 @@ func optionalStringList(ctx context.Context, l types.List, diags *diag.Diagnosti
 	return &out
 }
 
+func optionalStringSet(ctx context.Context, set types.Set, diags *diag.Diagnostics) *[]string {
+	if set.IsNull() || set.IsUnknown() {
+		return nil
+	}
+	out := []string{}
+	diags.Append(set.ElementsAs(ctx, &out, false)...)
+	return &out
+}
+
 func optionalStringMap(ctx context.Context, m types.Map, diags *diag.Diagnostics) *map[string]string {
 	if m.IsNull() || m.IsUnknown() {
 		return nil

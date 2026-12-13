@@ -33,6 +33,7 @@ data "artifactkeeper_repository" "docker" {
 - `apt_label` (String) Custom APT Release Label, if set.
 - `apt_origin` (String) Custom APT Release Origin, if set.
 - `apt_release_version` (String) Custom APT Release Version, if set.
+- `composer_upstream_search` (Boolean) Composer Remote: whether `search.json` is forwarded to the upstream.
 - `created_at` (String)
 - `curation_allow_unverified` (Boolean) Write-only; never returned by the API.
 - `curation_default_action` (String) Curation stance when no rule matches (`allow` or `review`).
@@ -44,6 +45,7 @@ data "artifactkeeper_repository" "docker" {
 - `description` (String)
 - `format` (String)
 - `format_key` (String) Write-only; not returned by the API.
+- `generic_forwarded_query_params` (Set of String) Generic Remote: query parameter names forwarded to the upstream.
 - `has_trusted_gpg_key` (Boolean) Whether a trusted upstream GPG public key is configured.
 - `id` (String) The ID of this resource.
 - `index_upstream_url` (String) Write-only; not returned by the API.
