@@ -28,5 +28,19 @@ examples/resources/artifactkeeper_repository_upstream_limits/import.sh
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 234,
+    "ai_accepted": 234,
+    "git_diff_deleted_lines": 2,
+    "git_diff_added_lines": 234,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 234,
+        "ai_accepted": 234
+      }
+    }
+  },
   "proton_build": "1.7.6-proton.8"
 }
