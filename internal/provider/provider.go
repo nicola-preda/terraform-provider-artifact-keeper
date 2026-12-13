@@ -212,6 +212,7 @@ func (p *artifactKeeperProvider) Resources(_ context.Context) []func() resource.
 		NewRepositoryStaleIfErrorGraceResource,
 		NewRepositoryProxyCacheCapResource,
 		NewRepositoryUncatalogedPolicyResource,
+		NewRepositoryUpstreamLimitsResource,
 		NewMcpNamespaceProofResource,
 		NewSsoOidcGroupResource,
 	}

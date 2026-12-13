@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_upstream_limits.npm_proxy npm-remote

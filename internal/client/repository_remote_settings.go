@@ -132,3 +132,26 @@ func (c *Client) GetUncatalogedPolicy(ctx context.Context, key string) (string, 
 func (c *Client) SetUncatalogedPolicy(ctx context.Context, key, policy string) error {
 	return c.do(ctx, http.MethodPut, remoteSettingPath(key, "security/uncataloged-policy"), UncatalogedPolicy{UncatalogedPolicy: policy}, nil)
 }
+
+// UpstreamLimits is the body of GET/PUT /repositories/{key}/upstream-limits
+// (AK 1.13). A PUT replaces both, nil (or 0) is no limit.
+type UpstreamLimits struct {
+	MaxObjectBytes *int64 `json:"max_object_bytes"`
+	BytesPerDay    *int64 `json:"bytes_per_day"`
+}
+
+func (c *Client) GetUpstreamLimits(ctx context.Context, key string) (*UpstreamLimits, error) {
+	var out UpstreamLimits
+	if err := c.do(ctx, http.MethodGet, remoteSettingPath(key, "upstream-limits"), nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) SetUpstreamLimits(ctx context.Context, key string, limits UpstreamLimits) (*UpstreamLimits, error) {
+	var out UpstreamLimits
+	if err := c.do(ctx, http.MethodPut, remoteSettingPath(key, "upstream-limits"), limits, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
