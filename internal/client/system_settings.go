@@ -20,6 +20,9 @@ type SystemSettings struct {
 	AuditRetentionDays        int64  `json:"audit_retention_days"`
 	BackupRetentionCount      int64  `json:"backup_retention_count"`
 	EdgeStaleThresholdMinutes int64  `json:"edge_stale_threshold_minutes"`
+	// AK 1.13, absent before, so only sent back when the GET returned them.
+	BuildRetentionDays     *int64 `json:"build_retention_days,omitempty"`
+	BuildRetentionKeepLast *int64 `json:"build_retention_keep_last,omitempty"`
 }
 
 // GetSystemSettings returns the current system settings singleton.

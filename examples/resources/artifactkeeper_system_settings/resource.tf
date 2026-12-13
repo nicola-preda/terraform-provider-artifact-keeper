@@ -5,4 +5,6 @@ resource "artifactkeeper_system_settings" "this" {
   audit_retention_days         = 90
   backup_retention_count       = 10
   edge_stale_threshold_minutes = 5
+  build_retention_days         = 180
+  build_retention_keep_last    = 50
 }

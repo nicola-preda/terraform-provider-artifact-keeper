@@ -42,6 +42,8 @@ type systemSettingsResourceModel struct {
 	AuditRetentionDays        types.Int64  `tfsdk:"audit_retention_days"`
 	BackupRetentionCount      types.Int64  `tfsdk:"backup_retention_count"`
 	EdgeStaleThresholdMinutes types.Int64  `tfsdk:"edge_stale_threshold_minutes"`
+	BuildRetentionDays        types.Int64  `tfsdk:"build_retention_days"`
+	BuildRetentionKeepLast    types.Int64  `tfsdk:"build_retention_keep_last"`
 }
 
 func (r *systemSettingsResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -107,6 +109,18 @@ func (r *systemSettingsResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Optional:            true,
 				Computed:            true,
 				MarkdownDescription: "Minutes after which an edge node is considered stale.",
+				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+			},
+			"build_retention_days": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Build records finished more than this many days ago are deleted hourly, `0` (the default) turns it off, up to `36500` (Artifact Keeper 1.13). Null on older backends.",
+				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+			},
+			"build_retention_keep_last": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Only the newest this many finished builds per build name and owner are kept, applied hourly, `0` (the default) turns it off, up to `100000` (Artifact Keeper 1.13). Null on older backends.",
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 		},
@@ -215,6 +229,12 @@ func systemSettingsRequestFromModel(m systemSettingsResourceModel, cur *client.S
 	if !m.EdgeStaleThresholdMinutes.IsNull() && !m.EdgeStaleThresholdMinutes.IsUnknown() {
 		req.EdgeStaleThresholdMinutes = m.EdgeStaleThresholdMinutes.ValueInt64()
 	}
+	if !m.BuildRetentionDays.IsNull() && !m.BuildRetentionDays.IsUnknown() {
+		req.BuildRetentionDays = m.BuildRetentionDays.ValueInt64Pointer()
+	}
+	if !m.BuildRetentionKeepLast.IsNull() && !m.BuildRetentionKeepLast.IsUnknown() {
+		req.BuildRetentionKeepLast = m.BuildRetentionKeepLast.ValueInt64Pointer()
+	}
 	return req
 }
 
@@ -230,5 +250,7 @@ func systemSettingsToModel(s *client.SystemSettings) systemSettingsResourceModel
 		AuditRetentionDays:        types.Int64Value(s.AuditRetentionDays),
 		BackupRetentionCount:      types.Int64Value(s.BackupRetentionCount),
 		EdgeStaleThresholdMinutes: types.Int64Value(s.EdgeStaleThresholdMinutes),
+		BuildRetentionDays:        types.Int64PointerValue(s.BuildRetentionDays),
+		BuildRetentionKeepLast:    types.Int64PointerValue(s.BuildRetentionKeepLast),
 	}
 }
