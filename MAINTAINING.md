@@ -164,8 +164,8 @@ backend bump with the procedure below.
 
 The provider version matches the Artifact Keeper version it's validated against: tag
 `vX.Y.Z` means validated against Artifact Keeper X.Y.Z and equals `ValidatedUpstreamVersion`
-(`internal/provider/provider.go`). This release is `v1.11.12`, validated against AK 1.11.12;
-consumers pin `~> 1.11.12`. The patch digit is the provider's own and may run ahead of AK, as
+(`internal/provider/provider.go`). This release is `v1.13.1`, validated against AK 1.13.1;
+consumers pin `~> 1.13.1`. The patch digit is the provider's own and may run ahead of AK, as
 it did at `v1.8.2`; note it in the changelog when it happens.
 
 Cutting a release:
