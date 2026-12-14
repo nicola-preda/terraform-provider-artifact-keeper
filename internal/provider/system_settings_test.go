@@ -62,3 +62,21 @@ func TestSystemSettingsRequestKeepsFieldOnOlderBackends(t *testing.T) {
 		t.Fatalf("allow_anonymous_download = %s, want true", m.AllowAnonymousDownload)
 	}
 }
+
+// AK 1.13 build retention goes back only when the GET has it, a 1.12 GET
+// without it gives a body without it and null attributes
+func TestSystemSettingsBuildRetention(t *testing.T) {
+	old := decodeSettings(t, `{"storage_backend":"filesystem","storage_path":"/data","max_upload_size_bytes":1,"retention_days":365}`)
+	if body := encodeSettings(t, systemSettingsRequestFromModel(systemSettingsResourceModel{}, old)); strings.Contains(body, "build_retention") {
+		t.Fatalf("body sends build retention to an older backend: %s", body)
+	}
+	if m := systemSettingsToModel(old); !m.BuildRetentionDays.IsNull() || !m.BuildRetentionKeepLast.IsNull() {
+		t.Fatalf("build retention = %s / %s, want null", m.BuildRetentionDays, m.BuildRetentionKeepLast)
+	}
+
+	cur := decodeSettings(t, `{"storage_backend":"filesystem","storage_path":"/data","max_upload_size_bytes":1,"build_retention_days":0,"build_retention_keep_last":0}`)
+	body := encodeSettings(t, systemSettingsRequestFromModel(systemSettingsResourceModel{BuildRetentionDays: types.Int64Value(90)}, cur))
+	if !strings.Contains(body, `"build_retention_days":90`) || !strings.Contains(body, `"build_retention_keep_last":0`) {
+		t.Fatalf("body = %s", body)
+	}
+}

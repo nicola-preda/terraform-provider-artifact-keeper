@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -89,6 +90,8 @@ type repositoryResourceModel struct {
 	VirtualMemberFallback        types.String `tfsdk:"virtual_member_fallback"`
 	CurationSourceRepositoryKey  types.String `tfsdk:"curation_source_repository_key"`
 	CurationSourceRepoID         types.String `tfsdk:"curation_source_repo_id"`
+	ComposerUpstreamSearch       types.Bool   `tfsdk:"composer_upstream_search"`
+	GenericForwardedQueryParams  types.Set    `tfsdk:"generic_forwarded_query_params"`
 	McpPackagePolicy             types.String `tfsdk:"mcp_package_policy"`
 	McpPackageRepos              types.Map    `tfsdk:"mcp_package_repos"`
 	McpNamespaceAllow            types.List   `tfsdk:"mcp_namespace_allow"`
@@ -372,6 +375,19 @@ func (r *repositoryResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Computed:            true,
 				MarkdownDescription: "UUID of the linked curation source, as the API reports it.",
 			},
+			"composer_upstream_search": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Composer Remote repositories: forward `search.json` to the upstream and merge its hits after the cached ones (Artifact Keeper 1.13). Off by default, so no search term leaves the instance.",
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
+			"generic_forwarded_query_params": schema.SetAttribute{
+				Optional:            true,
+				Computed:            true,
+				ElementType:         types.StringType,
+				MarkdownDescription: "Generic Remote repositories: query parameter names forwarded to the upstream on a download (Artifact Keeper 1.13), e.g. `[\"mode\"]` so `dl/?mode=json` reaches the upstream with its query. Each forwarded variant is cached on its own. At most 16 names of `[A-Za-z0-9._-]`, credential-like names are refused. `[]` turns it off.",
+				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
+			},
 			"debian": schema.SingleNestedAttribute{
 				Optional:            true,
 				Computed:            true,
@@ -601,6 +617,8 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 	createReq.RepodataMode = optionalString(cfg.RepodataMode)
 	createReq.VirtualMemberFallback = optionalString(cfg.VirtualMemberFallback)
 	createReq.CurationSourceRepositoryKey = optionalString(cfg.CurationSourceRepositoryKey)
+	createReq.ComposerUpstreamSearch = optionalBool(cfg.ComposerUpstreamSearch)
+	createReq.GenericForwardedQueryParams = optionalStringSet(ctx, cfg.GenericForwardedQueryParams, &resp.Diagnostics)
 	mcp, diags := mcpSettingsFromModel(ctx, cfg)
 	resp.Diagnostics.Append(diags...)
 	createReq.McpSettings = mcp
@@ -813,6 +831,8 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 	updateReq.RepodataMode = optionalString(cfg.RepodataMode)
 	updateReq.VirtualMemberFallback = optionalString(cfg.VirtualMemberFallback)
 	updateReq.CurationSourceRepositoryKey = optionalString(cfg.CurationSourceRepositoryKey)
+	updateReq.ComposerUpstreamSearch = optionalBool(cfg.ComposerUpstreamSearch)
+	updateReq.GenericForwardedQueryParams = optionalStringSet(ctx, cfg.GenericForwardedQueryParams, &resp.Diagnostics)
 	if updateReq.CurationSourceRepositoryKey == nil && !prior.CurationSourceRepositoryKey.IsNull() {
 		unlink := ""
 		updateReq.CurationSourceRepositoryKey = &unlink
@@ -938,6 +958,13 @@ func repositoryToModel(ctx context.Context, repo *client.Repository) (repository
 		VirtualMemberFallback:        stringPointerValue(repo.VirtualMemberFallback),
 		CurationSourceRepositoryKey:  types.StringNull(),
 		CurationSourceRepoID:         stringPointerValue(repo.CurationSourceRepoID),
+		ComposerUpstreamSearch:       boolPointerValue(repo.ComposerUpstreamSearch),
+	}
+	model.GenericForwardedQueryParams = types.SetNull(types.StringType)
+	if repo.GenericForwardedQueryParams != nil {
+		forwarded, d := types.SetValueFrom(ctx, types.StringType, repo.GenericForwardedQueryParams)
+		diags.Append(d...)
+		model.GenericForwardedQueryParams = forwarded
 	}
 	diags.Append(model.setMcp(ctx, repo.McpSettings)...)
 	return model, diags

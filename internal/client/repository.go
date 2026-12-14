@@ -53,6 +53,10 @@ type Repository struct {
 	// Staging only: the Remote its curation sync ingests from (#5207),
 	// written by key and read back by id.
 	CurationSourceRepoID *string `json:"curation_source_repo_id"`
+	// Composer Remote only (#6332).
+	ComposerUpstreamSearch *bool `json:"composer_upstream_search"`
+	// Generic Remote only (#6563), [] when never set.
+	GenericForwardedQueryParams []string `json:"generic_forwarded_query_params"`
 	McpSettings
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
@@ -138,6 +142,8 @@ type CreateRepositoryRequest struct {
 	RepodataMode                *string       `json:"repodata_mode,omitempty"`
 	VirtualMemberFallback       *string       `json:"virtual_member_fallback,omitempty"`
 	CurationSourceRepositoryKey *string       `json:"curation_source_repository_key,omitempty"`
+	ComposerUpstreamSearch      *bool         `json:"composer_upstream_search,omitempty"`
+	GenericForwardedQueryParams *[]string     `json:"generic_forwarded_query_params,omitempty"`
 	McpSettings
 }
 
@@ -179,7 +185,9 @@ type UpdateRepositoryRequest struct {
 	RepodataMode          *string       `json:"repodata_mode,omitempty"`
 	VirtualMemberFallback *string       `json:"virtual_member_fallback,omitempty"`
 	// "" unlinks the curation source.
-	CurationSourceRepositoryKey *string `json:"curation_source_repository_key,omitempty"`
+	CurationSourceRepositoryKey *string   `json:"curation_source_repository_key,omitempty"`
+	ComposerUpstreamSearch      *bool     `json:"composer_upstream_search,omitempty"`
+	GenericForwardedQueryParams *[]string `json:"generic_forwarded_query_params,omitempty"`
 	McpSettings
 }
 

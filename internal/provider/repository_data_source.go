@@ -80,6 +80,8 @@ func (d *repositoryDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 			"virtual_member_fallback":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Virtual member fallback (`available` or `strict`)."},
 			"curation_source_repository_key": dschema.StringAttribute{Computed: true, MarkdownDescription: "Write-only, the API reports `curation_source_repo_id`."},
 			"curation_source_repo_id":        dschema.StringAttribute{Computed: true, MarkdownDescription: "UUID of the Remote a staging repository's curation sync ingests from, if linked."},
+			"composer_upstream_search":       dschema.BoolAttribute{Computed: true, MarkdownDescription: "Composer Remote: whether `search.json` is forwarded to the upstream."},
+			"generic_forwarded_query_params": dschema.SetAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Generic Remote: query parameter names forwarded to the upstream."},
 			"debian": dschema.SingleNestedAttribute{
 				Computed:            true,
 				MarkdownDescription: "Debian remote proxy filter, if set.",

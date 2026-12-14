@@ -65,6 +65,17 @@ resource "artifactkeeper_repository" "mcp" {
   mcp_server_deny     = ["com.evil/*"]
 }
 
+# A Generic proxy of go.dev/dl that forwards ?mode=json, so the release index
+# comes through instead of the HTML page.
+resource "artifactkeeper_repository" "go_dl" {
+  key                            = "go-dl"
+  name                           = "Go downloads"
+  format                         = "generic"
+  repo_type                      = "remote"
+  upstream_url                   = "https://go.dev/dl/"
+  generic_forwarded_query_params = ["mode", "include"]
+}
+
 # Import an existing repository by its key:
 #   terraform import artifactkeeper_repository.docker_local docker-local
 ```
@@ -86,6 +97,7 @@ resource "artifactkeeper_repository" "mcp" {
 - `apt_label` (String) Custom `Label` field for Debian/APT `Release` files.
 - `apt_origin` (String) Custom `Origin` field for Debian/APT `Release` files.
 - `apt_release_version` (String) Custom `Version` field for Debian/APT `Release` files.
+- `composer_upstream_search` (Boolean) Composer Remote repositories: forward `search.json` to the upstream and merge its hits after the cached ones (Artifact Keeper 1.13). Off by default, so no search term leaves the instance.
 - `curation_allow_unverified` (Boolean) Opt into ingesting unverified upstream metadata on the keyless RPM curation-sync path. Omit or `false` for the fail-closed default. Write-only, the API never returns it.
 - `curation_default_action` (String) Stance applied when no curation rule matches: `allow` or `review`. (`block` is rejected; use block rules for specific packages.)
 - `curation_enabled` (Boolean) Enforce curation rules on this repository's proxy paths (blocks downloads that fail curation). Defaults to `false`.
@@ -94,6 +106,7 @@ resource "artifactkeeper_repository" "mcp" {
 - `debian` (Attributes) Debian remote (proxy) distribution/component/architecture filter. Only valid for Debian `remote` repositories. Empty or `["*"]` lists proxy everything. Unset fields keep the server default; once the block is set, widen it by setting empty lists rather than dropping the block. (see [below for nested schema](#nestedatt--debian))
 - `description` (String) Free-form description of the repository.
 - `format_key` (String) Custom format key for a WASM plugin format handler (e.g. `rpm-custom`). Changing this forces a new repository.
+- `generic_forwarded_query_params` (Set of String) Generic Remote repositories: query parameter names forwarded to the upstream on a download (Artifact Keeper 1.13), e.g. `["mode"]` so `dl/?mode=json` reaches the upstream with its query. Each forwarded variant is cached on its own. At most 16 names of `[A-Za-z0-9._-]`, credential-like names are refused. `[]` turns it off.
 - `index_upstream_url` (String) Separate index host for Cargo registries that split index and downloads (e.g. `https://index.crates.io`). Write-only in the API.
 - `is_public` (Boolean) Whether anonymous (unauthenticated) users may download artifacts. Defaults to `false`. The legacy view of `visibility` (`true` is `public`); set one or the other.
 - `mcp_auto_approve_namespaces` (List of String) Remote only: globs over the full server name approved on sync (`com.acme/*`). A bare namespace matches nothing and is refused. MCP repositories only (Artifact Keeper 1.12). Server-defaulted, dropping it from the config keeps the stored value.

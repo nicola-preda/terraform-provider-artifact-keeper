@@ -39,3 +39,32 @@ func TestRepositoryMcpSettingsWireShape(t *testing.T) {
 		t.Errorf("curation_source_repo_id / virtual_member_fallback not decoded")
 	}
 }
+
+// The 1.13 Remote fields are left out unless set, and an empty forwarded list
+// still goes out as [] because that is how it is turned off
+func TestRepositoryRemoteFieldsWireShape(t *testing.T) {
+	body, err := json.Marshal(UpdateRepositoryRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != `{}` {
+		t.Errorf("empty update body = %s, want {}", body)
+	}
+	off := false
+	none := []string{}
+	body, err = json.Marshal(UpdateRepositoryRequest{ComposerUpstreamSearch: &off, GenericForwardedQueryParams: &none})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(body), `{"composer_upstream_search":false,"generic_forwarded_query_params":[]}`; got != want {
+		t.Errorf("update body = %s, want %s", got, want)
+	}
+
+	var repo Repository
+	if err := json.Unmarshal([]byte(`{"key":"g","generic_forwarded_query_params":[]}`), &repo); err != nil {
+		t.Fatal(err)
+	}
+	if repo.GenericForwardedQueryParams == nil || repo.ComposerUpstreamSearch != nil {
+		t.Errorf("decoded %v / %v", repo.GenericForwardedQueryParams, repo.ComposerUpstreamSearch)
+	}
+}

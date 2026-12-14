@@ -50,5 +50,16 @@ resource "artifactkeeper_repository" "mcp" {
   mcp_server_deny     = ["com.evil/*"]
 }
 
+# A Generic proxy of go.dev/dl that forwards ?mode=json, so the release index
+# comes through instead of the HTML page.
+resource "artifactkeeper_repository" "go_dl" {
+  key                            = "go-dl"
+  name                           = "Go downloads"
+  format                         = "generic"
+  repo_type                      = "remote"
+  upstream_url                   = "https://go.dev/dl/"
+  generic_forwarded_query_params = ["mode", "include"]
+}
+
 # Import an existing repository by its key:
 #   terraform import artifactkeeper_repository.docker_local docker-local

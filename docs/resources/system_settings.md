@@ -20,6 +20,8 @@ resource "artifactkeeper_system_settings" "this" {
   audit_retention_days         = 90
   backup_retention_count       = 10
   edge_stale_threshold_minutes = 5
+  build_retention_days         = 180
+  build_retention_keep_last    = 50
 }
 ```
 
@@ -31,6 +33,8 @@ resource "artifactkeeper_system_settings" "this" {
 - `allow_anonymous_download` (Boolean, Deprecated) Whether unauthenticated clients may download artifacts. Never enforced by the backend and removed in Artifact Keeper 1.12, which refuses it with `400`: anonymous access is `guest_access_enabled` on `artifactkeeper_runtime_settings`. Null when the backend no longer reports it.
 - `audit_retention_days` (Number) Number of days audit-log entries are retained.
 - `backup_retention_count` (Number) Number of backups to keep before pruning the oldest.
+- `build_retention_days` (Number) Build records finished more than this many days ago are deleted hourly, `0` (the default) turns it off, up to `36500` (Artifact Keeper 1.13). Null on older backends.
+- `build_retention_keep_last` (Number) Only the newest this many finished builds per build name and owner are kept, applied hourly, `0` (the default) turns it off, up to `100000` (Artifact Keeper 1.13). Null on older backends.
 - `edge_stale_threshold_minutes` (Number) Minutes after which an edge node is considered stale.
 - `max_upload_size_bytes` (Number) Maximum artifact upload size, in bytes. From Artifact Keeper 1.12 this is the `MAX_UPLOAD_SIZE` limit in force and read-only: a value other than the current one is refused with `400`.
 - `retention_days` (Number) Number of days artifacts are retained.
