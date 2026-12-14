@@ -7,7 +7,7 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
-Validated against Artifact Keeper 1.13.0. Every configuration write of 1.13.0 is modelled, the new attributes and resource need 1.13.0 and the rest works from 1.12.0 on.
+Validated against Artifact Keeper 1.13.1. Every configuration write of 1.13.0 is modelled, the new attributes and resource need 1.13.0 and the rest works from 1.12.0 on.
 
 ### Added
 
