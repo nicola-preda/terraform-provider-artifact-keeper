@@ -155,3 +155,26 @@ func (c *Client) SetUpstreamLimits(ctx context.Context, key string, limits Upstr
 	}
 	return &out, nil
 }
+
+// OsRelease is the body of GET/PUT /repositories/{key}/security/os-release
+// (AK 1.13.3): the distribution release a hosted Debian, RPM or Alpine
+// repository's packages are graded on, nil clears it
+type OsRelease struct {
+	OsRelease *string `json:"os_release"`
+}
+
+func (c *Client) GetOsRelease(ctx context.Context, key string) (*OsRelease, error) {
+	var out OsRelease
+	if err := c.do(ctx, http.MethodGet, remoteSettingPath(key, "security/os-release"), nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) SetOsRelease(ctx context.Context, key string, release *string) (*OsRelease, error) {
+	var out OsRelease
+	if err := c.do(ctx, http.MethodPut, remoteSettingPath(key, "security/os-release"), OsRelease{OsRelease: release}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

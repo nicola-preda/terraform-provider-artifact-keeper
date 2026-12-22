@@ -1,0 +1,1 @@
+terraform import artifactkeeper_repository_os_release.debian debian-hosted
