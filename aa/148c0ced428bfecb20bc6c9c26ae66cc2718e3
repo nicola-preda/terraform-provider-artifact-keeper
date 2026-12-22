@@ -1,0 +1,39 @@
+internal/provider/system_settings_resource.go
+  s_7295de5a5caaa6::t_d4d6bfeebc898b 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "aa148c0ced428bfecb20bc6c9c26ae66cc2718e3",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 1,
+    "ai_additions": 1,
+    "ai_accepted": 1,
+    "git_diff_deleted_lines": 6,
+    "git_diff_added_lines": 2,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 1,
+        "ai_accepted": 1
+      }
+    }
+  },
+  "token_usage": {
+    "origins": [
+      "6d43c0f14829acc21fdadbf6cbc395db95250738"
+    ]
+  },
+  "proton_build": "1.7.6-proton.8"
+}
