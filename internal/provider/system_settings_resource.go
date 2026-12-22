@@ -82,9 +82,8 @@ func (r *systemSettingsResource) Schema(_ context.Context, _ resource.SchemaRequ
 				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"max_upload_size_bytes": schema.Int64Attribute{
-				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Maximum artifact upload size, in bytes. From Artifact Keeper 1.12 this is the `MAX_UPLOAD_SIZE` limit in force and read-only: a value other than the current one is refused with `400`.",
+				MarkdownDescription: "Maximum artifact upload size, in bytes: the server's `MAX_UPLOAD_SIZE`, read-only since Artifact Keeper 1.12.",
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"retention_days": schema.Int64Attribute{
@@ -213,9 +212,6 @@ func systemSettingsRequestFromModel(m systemSettingsResourceModel, cur *client.S
 
 	if !m.AllowAnonymousDownload.IsNull() && !m.AllowAnonymousDownload.IsUnknown() {
 		req.AllowAnonymousDownload = m.AllowAnonymousDownload.ValueBoolPointer()
-	}
-	if !m.MaxUploadSizeBytes.IsNull() && !m.MaxUploadSizeBytes.IsUnknown() {
-		req.MaxUploadSizeBytes = m.MaxUploadSizeBytes.ValueInt64()
 	}
 	if !m.RetentionDays.IsNull() && !m.RetentionDays.IsUnknown() {
 		req.RetentionDays = m.RetentionDays.ValueInt64()

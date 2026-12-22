@@ -36,13 +36,13 @@ resource "artifactkeeper_system_settings" "this" {
 - `build_retention_days` (Number) Build records finished more than this many days ago are deleted hourly, `0` (the default) turns it off, up to `36500` (Artifact Keeper 1.13). Null on older backends.
 - `build_retention_keep_last` (Number) Only the newest this many finished builds per build name and owner are kept, applied hourly, `0` (the default) turns it off, up to `100000` (Artifact Keeper 1.13). Null on older backends.
 - `edge_stale_threshold_minutes` (Number) Minutes after which an edge node is considered stale.
-- `max_upload_size_bytes` (Number) Maximum artifact upload size, in bytes. From Artifact Keeper 1.12 this is the `MAX_UPLOAD_SIZE` limit in force and read-only: a value other than the current one is refused with `400`.
 - `retention_days` (Number) Number of days artifacts are retained.
 
 ### Read-Only
 
 - `environment` (String) Read-only deployment environment name, sourced from the server's `ENVIRONMENT` config value.
 - `id` (String) Constant `system`. The settings are a singleton with no server-assigned id.
+- `max_upload_size_bytes` (Number) Maximum artifact upload size, in bytes: the server's `MAX_UPLOAD_SIZE`, read-only since Artifact Keeper 1.12.
 - `storage_backend` (String) Read-only storage backend name, derived from the server's deployment config.
 - `storage_path` (String) Read-only storage path, derived from the server's deployment config.
 
