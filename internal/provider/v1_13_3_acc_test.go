@@ -1,0 +1,92 @@
+package provider
+
+import (
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+// TestAccV1133Surface covers what Artifact Keeper 1.13.3 added: the OS release
+// of a hosted Debian repository, set, changed in place and imported, and the
+// repository restriction a token listing now reports, checked through import
+func TestAccV1133Surface(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance test; set TF_ACC to run")
+	}
+	testAccPreCheck(t)
+
+	config := func(release string) string {
+		return `
+provider "artifactkeeper" {}
+
+resource "artifactkeeper_repository" "deb" {
+  key       = "tf-acc-1133-deb"
+  name      = "tf-acc-1133-deb"
+  format    = "debian"
+  repo_type = "local"
+}
+
+resource "artifactkeeper_repository_os_release" "deb" {
+  repository_key = artifactkeeper_repository.deb.key
+  os_release     = "` + release + `"
+}
+
+resource "artifactkeeper_api_token" "scoped" {
+  name          = "tf-acc-1133-token"
+  scopes        = ["read:artifacts"]
+  repo_selector = jsonencode({ match_formats = ["debian"] })
+}
+
+resource "artifactkeeper_user" "u" {
+  username = "tf-acc-1133-user"
+  email    = "tf-acc-1133-user@example.com"
+}
+
+resource "artifactkeeper_user_api_token" "t" {
+  user_id       = artifactkeeper_user.u.id
+  name          = "tf-acc-1133-user-token"
+  scopes        = ["read:artifacts"]
+  repo_selector = jsonencode({ match_formats = ["generic"] })
+}
+`
+	}
+
+	osRelease := "artifactkeeper_repository_os_release.deb"
+	apiToken := "artifactkeeper_api_token.scoped"
+	userToken := "artifactkeeper_user_api_token.t"
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("debian:12"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(osRelease, "os_release", "debian:12"),
+					resource.TestCheckResourceAttr(apiToken, "repository_ids.#", "0"),
+					resource.TestCheckResourceAttr(userToken, "repository_ids.#", "0"),
+				),
+			},
+			{
+				Config: config("ubuntu:24.04"),
+				Check:  resource.TestCheckResourceAttr(osRelease, "os_release", "ubuntu:24.04"),
+			},
+			{ResourceName: osRelease, ImportState: true, ImportStateVerify: true},
+			{ResourceName: apiToken, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"token"}},
+			{
+				ResourceName:            userToken,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"token"},
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					rs, ok := s.RootModule().Resources[userToken]
+					if !ok {
+						return "", fmt.Errorf("%s not in state", userToken)
+					}
+					return rs.Primary.Attributes["user_id"] + "/" + rs.Primary.ID, nil
+				},
+			},
+		},
+	})
+}

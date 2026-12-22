@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -47,6 +48,7 @@ type apiTokenResourceModel struct {
 	Scopes        types.List   `tfsdk:"scopes"`
 	ExpiresInDays types.Int64  `tfsdk:"expires_in_days"`
 	RepoSelector  types.String `tfsdk:"repo_selector"`
+	RepositoryIDs types.Set    `tfsdk:"repository_ids"`
 	Token         types.String `tfsdk:"token"`
 	TokenPrefix   types.String `tfsdk:"token_prefix"`
 	ExpiresAt     types.String `tfsdk:"expires_at"`
@@ -86,8 +88,14 @@ func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"repo_selector": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Restrict the token to the repositories this selector matches, as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Keys are `match_formats`, `match_labels`, `match_pattern` and `match_repos`; the server refuses an empty or unknown-key selector. Resolved at auth time, so new matching repos are picked up. Requires Artifact Keeper 1.10.2 or later. Its configured value is preserved in state. Changing this forces a new token.",
+				MarkdownDescription: "Restrict the token to the repositories this selector matches, as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Keys are `match_formats`, `match_labels`, `match_pattern` and `match_repos`; the server refuses an empty or unknown-key selector. Resolved at auth time, so new matching repos are picked up. Requires Artifact Keeper 1.10.2 or later. Read back from Artifact Keeper 1.13.3 on, so an imported token shows its selector, older servers keep the configured value. Changing this forces a new token.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"repository_ids": schema.SetAttribute{
+				ElementType:         types.StringType,
+				Computed:            true,
+				MarkdownDescription: "Explicit repository ids the token is restricted to, empty when it has none (Artifact Keeper 1.13.3, null before).",
+				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 			},
 			"token": schema.StringAttribute{
 				Computed:            true,
@@ -174,7 +182,7 @@ func (r *apiTokenResource) Read(ctx context.Context, req resource.ReadRequest, r
 	refreshed, d := apiTokenToModel(ctx, meta)
 	resp.Diagnostics.Append(d...)
 	refreshed.Token = state.Token // secret preserved; never returned by the API
-	refreshed.RepoSelector = state.RepoSelector
+	refreshed.RepoSelector = tokenRepoSelector(state.RepoSelector, meta.RepoSelector)
 	resp.Diagnostics.Append(resp.State.Set(ctx, refreshed)...)
 }
 
@@ -202,13 +210,29 @@ func (r *apiTokenResource) ImportState(ctx context.Context, req resource.ImportS
 
 func apiTokenToModel(ctx context.Context, t *client.ApiToken) (apiTokenResourceModel, diag.Diagnostics) {
 	scopes, d := stringListValue(ctx, t.Scopes)
+	repoIDs := types.SetNull(types.StringType)
+	if t.RepositoryIDs != nil {
+		var d2 diag.Diagnostics
+		repoIDs, d2 = types.SetValueFrom(ctx, types.StringType, *t.RepositoryIDs)
+		d.Append(d2...)
+	}
 	return apiTokenResourceModel{
-		ID:          types.StringValue(t.ID),
-		Name:        types.StringValue(t.Name),
-		Scopes:      scopes,
-		TokenPrefix: types.StringValue(t.TokenPrefix),
-		ExpiresAt:   stringPointerValue(t.ExpiresAt),
-		LastUsedAt:  stringPointerValue(t.LastUsedAt),
-		CreatedAt:   types.StringValue(t.CreatedAt),
+		ID:            types.StringValue(t.ID),
+		Name:          types.StringValue(t.Name),
+		Scopes:        scopes,
+		TokenPrefix:   types.StringValue(t.TokenPrefix),
+		ExpiresAt:     stringPointerValue(t.ExpiresAt),
+		LastUsedAt:    stringPointerValue(t.LastUsedAt),
+		CreatedAt:     types.StringValue(t.CreatedAt),
+		RepositoryIDs: repoIDs,
 	}, d
+}
+
+// tokenRepoSelector reads a token's repo_selector back, keeping the prior value
+// when it says the same thing or when the server does not report it (before 1.13.3)
+func tokenRepoSelector(prior types.String, got json.RawMessage) types.String {
+	if got == nil {
+		return prior
+	}
+	return jsonKeepPrior(prior, got)
 }
