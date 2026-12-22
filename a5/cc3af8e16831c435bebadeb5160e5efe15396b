@@ -24,5 +24,19 @@ internal/provider/v1_13_3_test.go
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 4,
+    "ai_additions": 257,
+    "ai_accepted": 257,
+    "git_diff_deleted_lines": 21,
+    "git_diff_added_lines": 261,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 257,
+        "ai_accepted": 257
+      }
+    }
+  },
   "proton_build": "1.7.6-proton.8"
 }
