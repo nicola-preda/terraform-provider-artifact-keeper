@@ -24,6 +24,20 @@ internal/provider/provider.go
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 30,
+    "ai_accepted": 30,
+    "git_diff_deleted_lines": 10,
+    "git_diff_added_lines": 30,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 30,
+        "ai_accepted": 30
+      }
+    }
+  },
   "token_usage": {
     "carried": {
       "total": {
