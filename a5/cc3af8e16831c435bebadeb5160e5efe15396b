@@ -1,0 +1,28 @@
+internal/client/api_token.go
+  s_7295de5a5caaa6::t_3e5cb7dc459d8a 22-25
+internal/provider/api_token_resource.go
+  s_7295de5a5caaa6::t_07179ebbfd83db 16,51,91,94-99,185,213-218,220-227,230-238
+internal/provider/user_api_token_resource.go
+  s_7295de5a5caaa6::t_dfe91e6ed1e57b 17,44,88,91-96,185,224-229,231-239
+internal/provider/v1_13_3_acc_test.go
+  s_7295de5a5caaa6::t_74ce0307401986 1-92
+internal/provider/v1_13_3_test.go
+  s_7295de5a5caaa6::t_acac6327dd846a 1-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a5cc3af8e16831c435bebadeb5160e5efe15396b",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
