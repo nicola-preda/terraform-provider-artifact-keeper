@@ -7,6 +7,24 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+Validated against Artifact Keeper 1.13.3.
+
+### Added
+
+- **`artifactkeeper_repository_os_release`** (Artifact Keeper 1.13.3): the distribution release (`debian:12`, `rhel:9`, `alpine:3.22`, ...) a hosted Debian, RPM or Alpine repository's packages are graded on. Destroying it clears the setting
+- `repository_ids` on `artifactkeeper_api_token` and `artifactkeeper_user_api_token`, read from Artifact Keeper 1.13.3 on
+
+### Changed
+
+- `repo_selector` on `artifactkeeper_api_token` and `artifactkeeper_user_api_token` is read back from Artifact Keeper 1.13.3 on, so an imported token or a selector changed outside Terraform shows up. Older servers keep the configured value
+- `max_upload_size_bytes` on `artifactkeeper_system_settings` is read-only, the server refuses any other value since Artifact Keeper 1.12. Drop it from configurations that set it
+- `artifactkeeper_permission.target_type` documents `project`
+- Go dependencies bumped: `golang.org/x/crypto` 0.62.0, `golang.org/x/mod` 0.44.0, `golang.org/x/tools` 0.54.0, `hashicorp/hcl/v2` 2.26.0, `zclconf/go-cty` 1.20.1, `genproto/googleapis/rpc` to current. The direct dependencies, toolchain go1.26.12 and the action pins were already current
+
+### Fixed
+
+- `artifactkeeper_repository` no longer plans a replace after `terraform import`, which destroyed the repository and its artifacts. `storage_backend` is read back from the server (Artifact Keeper 1.11.0+, artifact-keeper#3917) and is now Optional and Computed, so a config that omits it keeps the server's backend. Changing a configured value still replaces the repository. On older servers an imported repository adopts the configured value in place. `data.artifactkeeper_repository` reports it too. Thanks @cbachhuber for #5
+
 ## [1.13.1] - 2026-12-14
 
 Validated against Artifact Keeper 1.13.1. Every configuration write of 1.13.0 is modelled, the new attributes and resource need 1.13.0 and the rest works from 1.12.0 on.
