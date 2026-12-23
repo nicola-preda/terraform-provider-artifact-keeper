@@ -17,9 +17,12 @@ Validated against Artifact Keeper 1.13.3.
 ### Changed
 
 - `repo_selector` on `artifactkeeper_api_token` and `artifactkeeper_user_api_token` is read back from Artifact Keeper 1.13.3 on, so an imported token or a selector changed outside Terraform shows up. Older servers keep the configured value
-- `max_upload_size_bytes` on `artifactkeeper_system_settings` is read-only, the server refuses any other value since Artifact Keeper 1.12. Drop it from configurations that set it
 - `artifactkeeper_permission.target_type` documents `project`
 - Go dependencies bumped: `golang.org/x/crypto` 0.62.0, `golang.org/x/mod` 0.44.0, `golang.org/x/tools` 0.54.0, `hashicorp/hcl/v2` 2.26.0, `zclconf/go-cty` 1.20.1, `genproto/googleapis/rpc` to current. The direct dependencies, toolchain go1.26.12 and the action pins were already current
+
+### Deprecated
+
+- `max_upload_size_bytes` on `artifactkeeper_system_settings`: Artifact Keeper 1.12 and later no longer accept it, the limit is `MAX_UPLOAD_SIZE` on the server. A configured value is ignored, never sent and kept in state as written, so existing configurations still apply and re-plan empty with a deprecation warning. Left unset, the server's value is read back. Remove it from configurations that set it
 
 ### Fixed
 

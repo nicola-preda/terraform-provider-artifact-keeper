@@ -90,3 +90,43 @@ resource "artifactkeeper_user_api_token" "t" {
 		},
 	})
 }
+
+// TestAccSystemSettingsDeprecatedUploadSize applies a configuration that still
+// sets max_upload_size_bytes to a value the server would refuse, then drops it
+// and reads the server's limit back, each step re-planning empty
+func TestAccSystemSettingsDeprecatedUploadSize(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance test; set TF_ACC to run")
+	}
+	testAccPreCheck(t)
+
+	settings := "artifactkeeper_system_settings.s"
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+provider "artifactkeeper" {}
+
+resource "artifactkeeper_system_settings" "s" {
+  max_upload_size_bytes = 1
+}
+`,
+				Check: resource.TestCheckResourceAttr(settings, "max_upload_size_bytes", "1"),
+			},
+			{
+				Config: `
+provider "artifactkeeper" {}
+
+resource "artifactkeeper_system_settings" "s" {}
+`,
+				Check: resource.TestCheckResourceAttrWith(settings, "max_upload_size_bytes", func(v string) error {
+					if v == "1" {
+						return fmt.Errorf("max_upload_size_bytes still the configured 1")
+					}
+					return nil
+				}),
+			},
+		},
+	})
+}
