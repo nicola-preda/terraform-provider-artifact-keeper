@@ -1,0 +1,75 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_cc798603c21e7b 10-12,599-614
+MAINTAINING.md
+  s_7295de5a5caaa6::t_7ebcffeae97771 42,48,169-170
+README.md
+  s_7295de5a5caaa6::t_9cf6c1ba6fd682 10,51,104-105
+docs/index.md
+  s_7295de5a5caaa6::t_3f77c8e3e6e61d 21
+examples/complete/main.tf
+  s_7295de5a5caaa6::t_5d9b207e4fb641 8
+examples/provider/provider.tf
+  s_7295de5a5caaa6::t_90bd5c8ba62221 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e0bb6d5110f71c57f4240cfe442692d100a6906a",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 26,
+        "output_tokens": 5479,
+        "cache_creation_input_tokens": 14564,
+        "cache_read_input_tokens": 2056126
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 26,
+          "output_tokens": 5479,
+          "cache_creation_input_tokens": 14564,
+          "cache_read_input_tokens": 2056126
+        }
+      },
+      "tool_uses": {
+        "bash": 9
+      }
+    },
+    "carried": {
+      "total": {
+        "input_tokens": 64,
+        "output_tokens": 13223,
+        "cache_creation_input_tokens": 389293,
+        "cache_read_input_tokens": 4170246
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 64,
+          "output_tokens": 13223,
+          "cache_creation_input_tokens": 389293,
+          "cache_read_input_tokens": 4170246
+        }
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 26,
+        "output_tokens": 5479,
+        "cache_creation_input_tokens": 14564,
+        "cache_read_input_tokens": 2056126
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
