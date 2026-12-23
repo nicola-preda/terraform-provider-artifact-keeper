@@ -7,7 +7,9 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
-Validated against Artifact Keeper 1.13.3.
+## [1.13.3] - 2026-12-23
+
+Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
 
 ### Added
 
@@ -594,7 +596,22 @@ First public release. Validated against Artifact Keeper 1.6.3.
 - 3 data sources: `repository`, `user`, `group`.
 - Import support on every resource.
 
-[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...HEAD
+[1.13.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.1...v1.13.3
+[1.13.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.4...v1.13.1
+[1.12.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.1...v1.12.4
+[1.12.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.0...v1.12.1
+[1.12.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.12...v1.12.0
+[1.11.12]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.10...v1.11.12
+[1.11.10]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.0...v1.11.10
+[1.11.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.10.2...v1.11.0
+[1.10.2]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.10.1...v1.10.2
+[1.10.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.9.1...v1.10.1
+[1.9.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.8.2...v1.9.1
+[1.8.2]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.8.0...v1.8.2
+[1.8.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.1...v1.8.0
+[1.7.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/tree/06ddb3b3c8ec4f54369369acaf2500a9b0e8faf0
+[1.7.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.6.4...v1.7.0
 [1.6.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/releases/tag/v1.6.3
