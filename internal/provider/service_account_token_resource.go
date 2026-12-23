@@ -95,12 +95,12 @@ func (r *serviceAccountTokenResource) Schema(_ context.Context, _ resource.Schem
 			"repository_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Optional:            true,
-				MarkdownDescription: "Explicit repository UUIDs the token is restricted to. Mutually exclusive with `repo_selector`. Its configured value is preserved in state. Changing this forces a new token.",
+				MarkdownDescription: "Explicit repository UUIDs the token is restricted to. Mutually exclusive with `repo_selector`. Read back, so an imported token shows its repositories, a server that does not report them keeps the configured value. Changing this forces a new token.",
 				PlanModifiers:       []planmodifier.List{listplanmodifier.RequiresReplace()},
 			},
 			"repo_selector": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Dynamic repository selector as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Matched repositories are resolved at auth time, so new repos that match are picked up automatically. Mutually exclusive with `repository_ids`. Use `jsonencode(...)`; its configured value is preserved in state. Changing this forces a new token.",
+				MarkdownDescription: "Dynamic repository selector as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Matched repositories are resolved at auth time, so new repos that match are picked up automatically. Mutually exclusive with `repository_ids`. Use `jsonencode(...)`. Read back, so an imported token shows its selector, a server that does not report it keeps the configured value. Changing this forces a new token.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"token": schema.StringAttribute{
@@ -218,8 +218,9 @@ func (r *serviceAccountTokenResource) Read(ctx context.Context, req resource.Rea
 	refreshed.Token = state.Token
 	refreshed.ExpiresInDays = state.ExpiresInDays
 	refreshed.Description = state.Description
-	refreshed.RepositoryIDs = state.RepositoryIDs
-	refreshed.RepoSelector = state.RepoSelector
+	refreshed.RepositoryIDs, d = tokenRepositoryIDs(ctx, state.RepositoryIDs, meta.RepositoryIDs)
+	resp.Diagnostics.Append(d...)
+	refreshed.RepoSelector = tokenRepoSelector(state.RepoSelector, meta.RepoSelector)
 	resp.Diagnostics.Append(resp.State.Set(ctx, refreshed)...)
 }
 
@@ -269,4 +270,42 @@ func serviceAccountTokenToModel(ctx context.Context, accountID string, t *client
 		CreatedAt:        types.StringValue(t.CreatedAt),
 		IsExpired:        types.BoolValue(t.IsExpired),
 	}, d
+}
+
+// tokenRepositoryIDs reads a token's repository_ids back, keeping the prior list
+// when it holds the same ids (in any order) or when the server does not report
+// them, and null when neither the prior nor the server has any
+func tokenRepositoryIDs(ctx context.Context, prior types.List, got *[]string) (types.List, diag.Diagnostics) {
+	if got == nil {
+		return prior, nil
+	}
+	if !prior.IsNull() && !prior.IsUnknown() {
+		ids, d := listToStringSlice(ctx, prior)
+		if d.HasError() {
+			return prior, d
+		}
+		if sameStrings(ids, *got) {
+			return prior, nil
+		}
+	} else if len(*got) == 0 {
+		return types.ListNull(types.StringType), nil
+	}
+	return types.ListValueFrom(ctx, types.StringType, *got)
+}
+
+func sameStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := make(map[string]int, len(a))
+	for _, s := range a {
+		seen[s]++
+	}
+	for _, s := range b {
+		if seen[s] == 0 {
+			return false
+		}
+		seen[s]--
+	}
+	return true
 }

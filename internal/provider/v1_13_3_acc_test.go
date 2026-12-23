@@ -11,7 +11,7 @@ import (
 
 // TestAccV1133Surface covers what Artifact Keeper 1.13.3 added: the OS release
 // of a hosted Debian repository, set, changed in place and imported, and the
-// repository restriction a token listing now reports, checked through import
+// repository restriction the token listings report, checked through import
 func TestAccV1133Surface(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance test; set TF_ACC to run")
@@ -51,12 +51,39 @@ resource "artifactkeeper_user_api_token" "t" {
   scopes        = ["read:artifacts"]
   repo_selector = jsonencode({ match_formats = ["generic"] })
 }
+
+resource "artifactkeeper_service_account" "sa" {
+  name = "tf-acc-1133-sa"
+}
+
+resource "artifactkeeper_service_account_token" "sel" {
+  service_account_id = artifactkeeper_service_account.sa.id
+  name               = "tf-acc-1133-sa-selector"
+  scopes             = ["read:artifacts"]
+  repo_selector      = jsonencode({ match_formats = ["debian"] })
+}
+
+resource "artifactkeeper_service_account_token" "ids" {
+  service_account_id = artifactkeeper_service_account.sa.id
+  name               = "tf-acc-1133-sa-ids"
+  scopes             = ["read:artifacts"]
+  repository_ids     = [artifactkeeper_repository.deb.id]
+}
 `
 	}
 
 	osRelease := "artifactkeeper_repository_os_release.deb"
 	apiToken := "artifactkeeper_api_token.scoped"
 	userToken := "artifactkeeper_user_api_token.t"
+	saImportID := func(name string) resource.ImportStateIdFunc {
+		return func(s *terraform.State) (string, error) {
+			rs, ok := s.RootModule().Resources[name]
+			if !ok {
+				return "", fmt.Errorf("%s not in state", name)
+			}
+			return rs.Primary.Attributes["service_account_id"] + "/" + rs.Primary.ID, nil
+		}
+	}
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
@@ -87,6 +114,8 @@ resource "artifactkeeper_user_api_token" "t" {
 					return rs.Primary.Attributes["user_id"] + "/" + rs.Primary.ID, nil
 				},
 			},
+			{ResourceName: "artifactkeeper_service_account_token.sel", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"token"}, ImportStateIdFunc: saImportID("artifactkeeper_service_account_token.sel")},
+			{ResourceName: "artifactkeeper_service_account_token.ids", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"token"}, ImportStateIdFunc: saImportID("artifactkeeper_service_account_token.ids")},
 		},
 	})
 }

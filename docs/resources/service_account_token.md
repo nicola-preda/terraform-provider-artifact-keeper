@@ -54,8 +54,8 @@ output "ci_service_account_token" {
 
 - `description` (String) Optional human-readable description. Not returned by the API, so its configured value is preserved in state. Changing this forces a new token.
 - `expires_in_days` (Number) Days until expiry (1-365). Omit for a non-expiring token. Not returned by the API, so its configured value is preserved in state. Changing this forces a new token.
-- `repo_selector` (String) Dynamic repository selector as a JSON object, e.g. `jsonencode({ match_formats = ["docker"] })`. Matched repositories are resolved at auth time, so new repos that match are picked up automatically. Mutually exclusive with `repository_ids`. Use `jsonencode(...)`; its configured value is preserved in state. Changing this forces a new token.
-- `repository_ids` (List of String) Explicit repository UUIDs the token is restricted to. Mutually exclusive with `repo_selector`. Its configured value is preserved in state. Changing this forces a new token.
+- `repo_selector` (String) Dynamic repository selector as a JSON object, e.g. `jsonencode({ match_formats = ["docker"] })`. Matched repositories are resolved at auth time, so new repos that match are picked up automatically. Mutually exclusive with `repository_ids`. Use `jsonencode(...)`. Read back, so an imported token shows its selector, a server that does not report it keeps the configured value. Changing this forces a new token.
+- `repository_ids` (List of String) Explicit repository UUIDs the token is restricted to. Mutually exclusive with `repo_selector`. Read back, so an imported token shows its repositories, a server that does not report them keeps the configured value. Changing this forces a new token.
 
 ### Read-Only
 

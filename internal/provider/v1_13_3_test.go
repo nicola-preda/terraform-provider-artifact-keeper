@@ -101,3 +101,66 @@ func TestOsReleasePattern(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceAccountTokenDecodesRepoRestriction(t *testing.T) {
+	cases := []struct {
+		name, body   string
+		wantSelector string
+		wantIDs      *[]string
+	}{
+		{"server leaves them out", `{"id":"a"}`, "", nil},
+		{"no restriction", `{"id":"a","repo_selector":null,"repository_ids":[]}`, "null", &[]string{}},
+		{"restricted", `{"id":"a","repo_selector":{"match_formats":["npm"]},"repository_ids":["r1"]}`, `{"match_formats":["npm"]}`, &[]string{"r1"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var tok client.ServiceAccountToken
+			if err := json.Unmarshal([]byte(tc.body), &tok); err != nil {
+				t.Fatal(err)
+			}
+			if string(tok.RepoSelector) != tc.wantSelector {
+				t.Errorf("repo_selector = %q, want %q", tok.RepoSelector, tc.wantSelector)
+			}
+			if (tok.RepositoryIDs == nil) != (tc.wantIDs == nil) || (tok.RepositoryIDs != nil && !sameStrings(*tok.RepositoryIDs, *tc.wantIDs)) {
+				t.Errorf("repository_ids = %v, want %v", tok.RepositoryIDs, tc.wantIDs)
+			}
+		})
+	}
+}
+
+func TestTokenRepositoryIDs(t *testing.T) {
+	ctx := context.Background()
+	list := func(ids ...string) types.List {
+		vals := make([]attr.Value, len(ids))
+		for i, id := range ids {
+			vals[i] = types.StringValue(id)
+		}
+		return types.ListValueMust(types.StringType, vals)
+	}
+	null := types.ListNull(types.StringType)
+	cases := []struct {
+		name  string
+		prior types.List
+		got   *[]string
+		want  types.List
+	}{
+		{"older server keeps prior", list("r1", "r2"), nil, list("r1", "r2")},
+		{"same ids in another order keep prior", list("r1", "r2"), &[]string{"r2", "r1"}, list("r1", "r2")},
+		{"changed ids", list("r1"), &[]string{"r3"}, list("r3")},
+		{"imported", null, &[]string{"r1"}, list("r1")},
+		{"imported without restriction", null, &[]string{}, null},
+		{"configured empty list kept", list(), &[]string{}, list()},
+		{"restriction gone", list("r1"), &[]string{}, list()},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, diags := tokenRepositoryIDs(ctx, tc.prior, tc.got)
+			if diags.HasError() {
+				t.Fatal(diags)
+			}
+			if !got.Equal(tc.want) {
+				t.Errorf("repository_ids = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

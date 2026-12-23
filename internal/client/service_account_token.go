@@ -21,10 +21,12 @@ type ServiceAccountToken struct {
 	CreatedAt   string   `json:"created_at"`
 	IsExpired   bool     `json:"is_expired"`
 	// RepoSelector restricts the token to dynamically matched repos (free-form
-	// JSON, nil when unset). Mutually exclusive with RepositoryIDs.
+	// JSON, `null` when unset, nil when the server leaves it out). Mutually
+	// exclusive with RepositoryIDs.
 	RepoSelector json.RawMessage `json:"repo_selector"`
-	// RepositoryIDs is the explicit repository restriction (empty when unset).
-	RepositoryIDs []string `json:"repository_ids"`
+	// RepositoryIDs is the explicit repository restriction, [] when unset and
+	// nil when the server leaves it out
+	RepositoryIDs *[]string `json:"repository_ids"`
 }
 
 // CreateServiceAccountTokenRequest maps CreateTokenRequest. name and scopes
