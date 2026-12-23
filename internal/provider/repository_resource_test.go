@@ -30,6 +30,7 @@ resource "artifactkeeper_repository" "test" {
 					resource.TestCheckResourceAttr("artifactkeeper_repository.test", "key", "tf-acc-docker"),
 					resource.TestCheckResourceAttr("artifactkeeper_repository.test", "repo_type", "local"),
 					resource.TestCheckResourceAttrSet("artifactkeeper_repository.test", "id"),
+					resource.TestCheckResourceAttr("artifactkeeper_repository.test", "storage_backend", "filesystem"),
 				),
 			},
 			{

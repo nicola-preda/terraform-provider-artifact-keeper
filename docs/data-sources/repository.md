@@ -80,7 +80,7 @@ data "artifactkeeper_repository" "docker" {
 - `repo_type` (String)
 - `repodata_depth` (Number) RPM repodata directory depth, if set.
 - `repodata_mode` (String) Local RPM repodata production mode (`precomputed` or `on_request`).
-- `storage_backend` (String) Write-only; not returned by the API.
+- `storage_backend` (String) Storage backend that holds the repository's content (`filesystem`, `s3`, `azure`, `gcs`). Null before Artifact Keeper 1.11.0.
 - `storage_used_bytes` (Number)
 - `trusted_gpg_key` (String, Sensitive) Write-only; never returned (see `has_trusted_gpg_key`).
 - `updated_at` (String)

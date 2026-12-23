@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -10,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/nicola-preda/terraform-provider-artifact-keeper/internal/client"
@@ -84,8 +86,9 @@ func (r *systemSettingsResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"max_upload_size_bytes": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Maximum artifact upload size, in bytes. From Artifact Keeper 1.12 this is the `MAX_UPLOAD_SIZE` limit in force and read-only: a value other than the current one is refused with `400`.",
-				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				MarkdownDescription: "Maximum artifact upload size, in bytes: the server's `MAX_UPLOAD_SIZE`, read-only since Artifact Keeper 1.12. A configured value is ignored and never sent, it stays in state as written. Left unset, the server's value is read back.",
+				DeprecationMessage:  "Artifact Keeper 1.12 and later no longer accept max_upload_size_bytes, the limit comes from MAX_UPLOAD_SIZE on the server. The configured value is ignored, remove it from the configuration.",
+				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown(), uploadSizeUnset{}},
 			},
 			"retention_days": schema.Int64Attribute{
 				Optional:            true,
@@ -144,7 +147,8 @@ func (r *systemSettingsResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, systemSettingsToModel(out))...)
+	resp.Diagnostics.Append(keepConfiguredUploadSize(ctx, req.Config, resp.Private)...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, systemSettingsAfterWrite(plan, out))...)
 }
 
 func (r *systemSettingsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -161,7 +165,13 @@ func (r *systemSettingsResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, systemSettingsToModel(out))...)
+	refreshed := systemSettingsToModel(out)
+	configured, d := req.Private.GetKey(ctx, uploadSizeConfiguredKey)
+	resp.Diagnostics.Append(d...)
+	if string(configured) == "true" && !state.MaxUploadSizeBytes.IsNull() {
+		refreshed.MaxUploadSizeBytes = state.MaxUploadSizeBytes
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, refreshed)...)
 }
 
 func (r *systemSettingsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -177,7 +187,8 @@ func (r *systemSettingsResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, systemSettingsToModel(out))...)
+	resp.Diagnostics.Append(keepConfiguredUploadSize(ctx, req.Config, resp.Private)...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, systemSettingsAfterWrite(plan, out))...)
 }
 
 func (r *systemSettingsResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
@@ -207,15 +218,14 @@ func (r *systemSettingsResource) writeSettings(ctx context.Context, plan systemS
 }
 
 // systemSettingsRequestFromModel builds the POST body from the plan, using
-// current server values (cur) for read-only fields and unset tunables.
+// current server values (cur) for read-only fields and unset tunables. A
+// configured max_upload_size_bytes is never sent: the body carries the server's
+// own value, which 1.12+ accepts as unchanged and older servers require.
 func systemSettingsRequestFromModel(m systemSettingsResourceModel, cur *client.SystemSettings) client.SystemSettings {
 	req := *cur // start from current server state (incl. read-only fields)
 
 	if !m.AllowAnonymousDownload.IsNull() && !m.AllowAnonymousDownload.IsUnknown() {
 		req.AllowAnonymousDownload = m.AllowAnonymousDownload.ValueBoolPointer()
-	}
-	if !m.MaxUploadSizeBytes.IsNull() && !m.MaxUploadSizeBytes.IsUnknown() {
-		req.MaxUploadSizeBytes = m.MaxUploadSizeBytes.ValueInt64()
 	}
 	if !m.RetentionDays.IsNull() && !m.RetentionDays.IsUnknown() {
 		req.RetentionDays = m.RetentionDays.ValueInt64()
@@ -236,6 +246,56 @@ func systemSettingsRequestFromModel(m systemSettingsResourceModel, cur *client.S
 		req.BuildRetentionKeepLast = m.BuildRetentionKeepLast.ValueInt64Pointer()
 	}
 	return req
+}
+
+// uploadSizeConfiguredKey marks in private state that the configuration sets
+// the deprecated max_upload_size_bytes, so Read keeps that value instead of the
+// server's and the plan stays empty
+const uploadSizeConfiguredKey = "max_upload_size_bytes_configured"
+
+type privateState interface {
+	SetKey(ctx context.Context, key string, value []byte) diag.Diagnostics
+}
+
+func keepConfiguredUploadSize(ctx context.Context, config tfsdk.Config, private privateState) diag.Diagnostics {
+	var v types.Int64
+	diags := config.GetAttribute(ctx, path.Root("max_upload_size_bytes"), &v)
+	flag := "false"
+	if !v.IsNull() {
+		flag = "true"
+	}
+	return append(diags, private.SetKey(ctx, uploadSizeConfiguredKey, []byte(flag))...)
+}
+
+// uploadSizeUnset plans the server's value again once a configuration stops
+// setting max_upload_size_bytes, which Read alone would keep
+type uploadSizeUnset struct{}
+
+func (uploadSizeUnset) Description(context.Context) string {
+	return "Reads the server's value again once the configuration stops setting it."
+}
+
+func (m uploadSizeUnset) MarkdownDescription(ctx context.Context) string { return m.Description(ctx) }
+
+func (uploadSizeUnset) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() {
+		return
+	}
+	configured, diags := req.Private.GetKey(ctx, uploadSizeConfiguredKey)
+	resp.Diagnostics.Append(diags...)
+	if string(configured) == "true" {
+		resp.PlanValue = types.Int64Unknown()
+	}
+}
+
+// systemSettingsAfterWrite is the state after a write: the server's values,
+// except a planned max_upload_size_bytes, which Terraform requires back as is
+func systemSettingsAfterWrite(plan systemSettingsResourceModel, out *client.SystemSettings) systemSettingsResourceModel {
+	m := systemSettingsToModel(out)
+	if !plan.MaxUploadSizeBytes.IsNull() && !plan.MaxUploadSizeBytes.IsUnknown() {
+		m.MaxUploadSizeBytes = plan.MaxUploadSizeBytes
+	}
+	return m
 }
 
 func systemSettingsToModel(s *client.SystemSettings) systemSettingsResourceModel {

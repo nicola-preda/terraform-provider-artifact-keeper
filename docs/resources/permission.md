@@ -33,7 +33,7 @@ resource "artifactkeeper_permission" "platform_docker" {
 - `principal_id` (String) UUID of the principal.
 - `principal_type` (String) Principal kind: `user`, `group`, `service_account`, or `anonymous` (every unauthenticated caller, Artifact Keeper 1.11.0; use `principal_id = "00000000-0000-0000-0000-000000000000"` and only `read` on a repository or project). The principal must already exist; the server rejects a grant to an unknown id.
 - `target_id` (String) UUID of the target resource.
-- `target_type` (String) `repository`, `group`, `artifact`, or `system`.
+- `target_type` (String) `repository`, `group`, `artifact`, `project` or `system`.
 
 ### Optional
 

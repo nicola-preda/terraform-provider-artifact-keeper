@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -40,6 +41,7 @@ type userApiTokenResourceModel struct {
 	Scopes        types.List   `tfsdk:"scopes"`
 	ExpiresInDays types.Int64  `tfsdk:"expires_in_days"`
 	RepoSelector  types.String `tfsdk:"repo_selector"`
+	RepositoryIDs types.Set    `tfsdk:"repository_ids"`
 	Token         types.String `tfsdk:"token"`
 	TokenPrefix   types.String `tfsdk:"token_prefix"`
 	ExpiresAt     types.String `tfsdk:"expires_at"`
@@ -83,8 +85,14 @@ func (r *userApiTokenResource) Schema(_ context.Context, _ resource.SchemaReques
 			},
 			"repo_selector": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Restrict the token to the repositories this selector matches, as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Keys are `match_formats`, `match_labels`, `match_pattern` and `match_repos`; the server refuses an empty or unknown-key selector. It only narrows the user's own repository permissions, and a repository created later that matches is picked up within 5 minutes. Requires Artifact Keeper 1.12.0 or later. Its configured value is preserved in state. Changing this forces a new token.",
+				MarkdownDescription: "Restrict the token to the repositories this selector matches, as a JSON object, e.g. `jsonencode({ match_formats = [\"docker\"] })`. Keys are `match_formats`, `match_labels`, `match_pattern` and `match_repos`; the server refuses an empty or unknown-key selector. It only narrows the user's own repository permissions, and a repository created later that matches is picked up within 5 minutes. Requires Artifact Keeper 1.12.0 or later. Read back from Artifact Keeper 1.13.3 on, so an imported token shows its selector, older servers keep the configured value. Changing this forces a new token.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"repository_ids": schema.SetAttribute{
+				ElementType:         types.StringType,
+				Computed:            true,
+				MarkdownDescription: "Explicit repository ids the token is restricted to, empty when it has none (Artifact Keeper 1.13.3, null before).",
+				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 			},
 			"token": schema.StringAttribute{
 				Computed:            true,
@@ -174,7 +182,7 @@ func (r *userApiTokenResource) Read(ctx context.Context, req resource.ReadReques
 	resp.Diagnostics.Append(d...)
 	refreshed.Token = state.Token // secret preserved; never returned by the API
 	refreshed.ExpiresInDays = state.ExpiresInDays
-	refreshed.RepoSelector = state.RepoSelector
+	refreshed.RepoSelector = tokenRepoSelector(state.RepoSelector, meta.RepoSelector)
 	resp.Diagnostics.Append(resp.State.Set(ctx, refreshed)...)
 }
 
@@ -213,14 +221,21 @@ func (r *userApiTokenResource) ImportState(ctx context.Context, req resource.Imp
 
 func userApiTokenToModel(ctx context.Context, t *client.ApiToken, userID string) (userApiTokenResourceModel, diag.Diagnostics) {
 	scopes, d := stringListValue(ctx, t.Scopes)
+	repoIDs := types.SetNull(types.StringType)
+	if t.RepositoryIDs != nil {
+		var d2 diag.Diagnostics
+		repoIDs, d2 = types.SetValueFrom(ctx, types.StringType, *t.RepositoryIDs)
+		d.Append(d2...)
+	}
 	return userApiTokenResourceModel{
-		ID:          types.StringValue(t.ID),
-		UserID:      types.StringValue(userID),
-		Name:        types.StringValue(t.Name),
-		Scopes:      scopes,
-		TokenPrefix: types.StringValue(t.TokenPrefix),
-		ExpiresAt:   stringPointerValue(t.ExpiresAt),
-		LastUsedAt:  stringPointerValue(t.LastUsedAt),
-		CreatedAt:   types.StringValue(t.CreatedAt),
+		ID:            types.StringValue(t.ID),
+		UserID:        types.StringValue(userID),
+		Name:          types.StringValue(t.Name),
+		Scopes:        scopes,
+		TokenPrefix:   types.StringValue(t.TokenPrefix),
+		ExpiresAt:     stringPointerValue(t.ExpiresAt),
+		LastUsedAt:    stringPointerValue(t.LastUsedAt),
+		CreatedAt:     types.StringValue(t.CreatedAt),
+		RepositoryIDs: repoIDs,
 	}, d
 }

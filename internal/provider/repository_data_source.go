@@ -64,9 +64,9 @@ func (d *repositoryDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 			"apt_label":           dschema.StringAttribute{Computed: true, MarkdownDescription: "Custom APT Release Label, if set."},
 			"apt_release_version": dschema.StringAttribute{Computed: true, MarkdownDescription: "Custom APT Release Version, if set."},
 			"apt_description":     dschema.StringAttribute{Computed: true, MarkdownDescription: "Custom APT Release Description, if set."},
+			"storage_backend":     dschema.StringAttribute{Computed: true, MarkdownDescription: "Storage backend that holds the repository's content (`filesystem`, `s3`, `azure`, `gcs`). Null before Artifact Keeper 1.11.0."},
 			// Write-only on the resource; never returned by the API, so always null here.
 			"trusted_gpg_key":                dschema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "Write-only; never returned (see `has_trusted_gpg_key`)."},
-			"storage_backend":                dschema.StringAttribute{Computed: true, MarkdownDescription: "Write-only; not returned by the API."},
 			"format_key":                     dschema.StringAttribute{Computed: true, MarkdownDescription: "Write-only; not returned by the API."},
 			"index_upstream_url":             dschema.StringAttribute{Computed: true, MarkdownDescription: "Write-only; not returned by the API."},
 			"pypi_upstream_index_path":       dschema.StringAttribute{Computed: true, MarkdownDescription: "Write-only; not returned by the API."},

@@ -7,6 +7,30 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-23
+
+Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
+
+### Added
+
+- **`artifactkeeper_repository_os_release`** (Artifact Keeper 1.13.3): the distribution release (`debian:12`, `rhel:9`, `alpine:3.22`, ...) a hosted Debian, RPM or Alpine repository's packages are graded on. Destroying it clears the setting
+- `repository_ids` on `artifactkeeper_api_token` and `artifactkeeper_user_api_token`, read from Artifact Keeper 1.13.3 on
+
+### Changed
+
+- `repo_selector` on `artifactkeeper_api_token` and `artifactkeeper_user_api_token` is read back from Artifact Keeper 1.13.3 on, so an imported token or a selector changed outside Terraform shows up. Older servers keep the configured value
+- `repo_selector` and `repository_ids` on `artifactkeeper_service_account_token` are read back too, so an imported token shows its restriction. The same ids in another order keep the configured list, a server that does not report them keeps the configured values
+- `artifactkeeper_permission.target_type` documents `project`
+- Go dependencies bumped: `golang.org/x/crypto` 0.62.0, `golang.org/x/mod` 0.44.0, `golang.org/x/tools` 0.54.0, `hashicorp/hcl/v2` 2.26.0, `zclconf/go-cty` 1.20.1, `genproto/googleapis/rpc` to current. The direct dependencies, toolchain go1.26.12 and the action pins were already current
+
+### Deprecated
+
+- `max_upload_size_bytes` on `artifactkeeper_system_settings`: Artifact Keeper 1.12 and later no longer accept it, the limit is `MAX_UPLOAD_SIZE` on the server. A configured value is ignored, never sent and kept in state as written, so existing configurations still apply and re-plan empty with a deprecation warning. Left unset, the server's value is read back. Remove it from configurations that set it
+
+### Fixed
+
+- `artifactkeeper_repository` no longer plans a replace after `terraform import`, which destroyed the repository and its artifacts. `storage_backend` is read back from the server (Artifact Keeper 1.11.0+, artifact-keeper#3917) and is now Optional and Computed, so a config that omits it keeps the server's backend. Changing a configured value still replaces the repository. On older servers an imported repository adopts the configured value in place. `data.artifactkeeper_repository` reports it too. Thanks @cbachhuber for #5
+
 ## [1.13.1] - 2026-12-14
 
 Validated against Artifact Keeper 1.13.1. Every configuration write of 1.13.0 is modelled, the new attributes and resource need 1.13.0 and the rest works from 1.12.0 on.
@@ -572,7 +596,22 @@ First public release. Validated against Artifact Keeper 1.6.3.
 - 3 data sources: `repository`, `user`, `group`.
 - Import support on every resource.
 
-[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...HEAD
+[1.13.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.1...v1.13.3
+[1.13.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.4...v1.13.1
+[1.12.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.1...v1.12.4
+[1.12.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.0...v1.12.1
+[1.12.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.12...v1.12.0
+[1.11.12]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.10...v1.11.12
+[1.11.10]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.11.0...v1.11.10
+[1.11.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.10.2...v1.11.0
+[1.10.2]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.10.1...v1.10.2
+[1.10.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.9.1...v1.10.1
+[1.9.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.8.2...v1.9.1
+[1.8.2]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.8.0...v1.8.2
+[1.8.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.1...v1.8.0
+[1.7.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/tree/06ddb3b3c8ec4f54369369acaf2500a9b0e8faf0
+[1.7.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.6.4...v1.7.0
 [1.6.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/releases/tag/v1.6.3

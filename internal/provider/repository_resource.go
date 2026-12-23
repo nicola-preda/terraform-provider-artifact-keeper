@@ -309,8 +309,14 @@ func (r *repositoryResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			},
 			"storage_backend": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Override the storage backend for this repository. Non-admins may only use the default. Changing this forces a new repository.",
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Computed:            true,
+				MarkdownDescription: "Storage backend that holds this repository's content (`filesystem`, `s3`, `azure`, `gcs`). Defaults to the server's backend when unset. Non-admins may only use the default. Changing a configured value forces a new repository. Read back from Artifact Keeper 1.11.0 on, older servers keep the configured value.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.RequiresReplaceIf(storageBackendRequiresReplace,
+						"Changing this forces a new repository, unless the prior state has no value.",
+						"Changing this forces a new repository, unless the prior state has no value."),
+				},
 			},
 			"format_key": schema.StringAttribute{
 				Optional:            true,
@@ -571,9 +577,7 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 	if !plan.TrustedGpgKey.IsNull() {
 		createReq.TrustedGpgKey = plan.TrustedGpgKey.ValueStringPointer()
 	}
-	if !plan.StorageBackend.IsNull() {
-		createReq.StorageBackend = plan.StorageBackend.ValueStringPointer()
-	}
+	createReq.StorageBackend = optionalString(plan.StorageBackend)
 	if !plan.FormatKey.IsNull() {
 		createReq.FormatKey = plan.FormatKey.ValueStringPointer()
 	}
@@ -943,10 +947,10 @@ func repositoryToModel(ctx context.Context, repo *client.Repository) (repository
 		CurationDefaultAction:     types.StringValue(repo.CurationDefaultAction),
 		NpmAllowedNamePatterns:    npmPatterns,
 		Debian:                    debian,
+		StorageBackend:            stringPointerValue(repo.StorageBackend),
 		// Write-only/create-only fields the API never returns; filled from plan
 		// (Create/Update) or prior state (Read).
 		TrustedGpgKey:                types.StringNull(),
-		StorageBackend:               types.StringNull(),
 		FormatKey:                    types.StringNull(),
 		IndexUpstreamURL:             types.StringNull(),
 		PypiUpstreamIndexPath:        types.StringNull(),
@@ -1081,14 +1085,32 @@ func debianConfigFromObject(ctx context.Context, o types.Object) (*client.Debian
 	return cfg, diags
 }
 
+// storageBackendRequiresReplace replaces the repository on a storage_backend
+// change unless the prior state is null: a repository imported from a server
+// that does not report the field (before 1.11.0) adopts the configured value in
+// place instead of being destroyed with its artifacts.
+func storageBackendRequiresReplace(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	resp.RequiresReplace = !req.StateValue.IsNull()
+}
+
+func knownOrNull(v types.String) types.String {
+	if v.IsUnknown() {
+		return types.StringNull()
+	}
+	return v
+}
+
 // applyWriteOnlyRepoFields copies write-only/create-only fields (never returned
 // by the API) from src to dst, so Read keeps prior state and Create/Update the plan.
+// storage_backend is only copied when the server did not report it.
 func applyWriteOnlyRepoFields(dst *repositoryResourceModel, src repositoryResourceModel) {
 	dst.TrustedGpgKey = src.TrustedGpgKey
 	dst.OciTrustedBearerRealms = src.OciTrustedBearerRealms
 	dst.NpmVirtualIsolateHostedNames = src.NpmVirtualIsolateHostedNames
 	dst.VirtualMetadataPartial = src.VirtualMetadataPartial
-	dst.StorageBackend = src.StorageBackend
+	if dst.StorageBackend.IsNull() {
+		dst.StorageBackend = knownOrNull(src.StorageBackend)
+	}
 	dst.FormatKey = src.FormatKey
 	dst.IndexUpstreamURL = src.IndexUpstreamURL
 	dst.PypiUpstreamIndexPath = src.PypiUpstreamIndexPath

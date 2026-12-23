@@ -41,6 +41,8 @@ type Repository struct {
 	// repositories row, so always present.
 	CurationEnabled       bool   `json:"curation_enabled"`
 	CurationDefaultAction string `json:"curation_default_action"`
+	// Returned since Artifact Keeper 1.11.0 (#3917), nil on older backends.
+	StorageBackend *string `json:"storage_backend"`
 	// Allowed npm full-name glob patterns for an npm remote (#2424). The scope
 	// allow-list itself is managed by the repository_npm_scope_policy resource;
 	// only the name-pattern list is reachable via the repository object.

@@ -19,6 +19,10 @@ type ApiToken struct {
 	ExpiresAt   *string  `json:"expires_at"`
 	LastUsedAt  *string  `json:"last_used_at"`
 	CreatedAt   string   `json:"created_at"`
+	// Returned since Artifact Keeper 1.13.3 (#7117), absent (nil) before:
+	// `null` when the token has no selector, [] when it has no repository ids
+	RepoSelector  json.RawMessage `json:"repo_selector"`
+	RepositoryIDs *[]string       `json:"repository_ids"`
 }
 
 // CreateApiTokenRequest maps CreateAccessTokenRequest (profile endpoint), or
