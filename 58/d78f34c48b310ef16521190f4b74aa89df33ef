@@ -24,6 +24,20 @@ internal/provider/v1_13_3_acc_test.go
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 310,
+    "ai_accepted": 310,
+    "git_diff_deleted_lines": 8,
+    "git_diff_added_lines": 310,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 310,
+        "ai_accepted": 310
+      }
+    }
+  },
   "token_usage": {
     "attributable": {
       "total": {
@@ -70,6 +84,10 @@ internal/provider/v1_13_3_acc_test.go
         "cache_read_input_tokens": 5181706
       }
     }
+  },
+  "activity": {
+    "added_sloc": 179,
+    "checkpoints": 1
   },
   "proton_build": "1.7.6-proton.8"
 }
