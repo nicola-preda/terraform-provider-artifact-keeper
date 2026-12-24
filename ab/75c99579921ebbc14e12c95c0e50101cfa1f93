@@ -1,0 +1,79 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_8929610d72bf09 10-15
+README.md
+  s_7295de5a5caaa6::t_4e90e731475acc 25
+docs/data-sources/repository_signing_public_key.md
+  s_7295de5a5caaa6::t_2c6a12cb253b74 1-38
+docs/data-sources/signing_key_public.md
+  s_7295de5a5caaa6::t_91cd659232da2a 1-36
+docs/resources/signing_key.md
+  s_7295de5a5caaa6::t_1bae4a3d12d1a8 6,11,38-54,63,70-71,84
+examples/data-sources/artifactkeeper_repository_signing_public_key/data-source.tf
+  s_7295de5a5caaa6::t_1f76afe9f582de 1-10
+examples/data-sources/artifactkeeper_signing_key_public/data-source.tf
+  s_7295de5a5caaa6::t_93deeebf567411 1-9
+examples/resources/artifactkeeper_signing_key/resource.tf
+  s_7295de5a5caaa6::t_8fe75ed3eec249 23-39
+internal/client/client.go
+  s_7295de5a5caaa6::t_63222de5cf7804 106-107,178-181
+internal/client/signing_key.go
+  s_7295de5a5caaa6::t_226f6b6f3194cc 63-93
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_4e6e52b44a72ca 228-229
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_38c14a7ad4f26a 34-35
+internal/provider/signing_key_lifecycle_acc_test.go
+  s_7295de5a5caaa6::t_9edea362d3dd76 1-139
+internal/provider/signing_key_lifecycle_test.go
+  s_7295de5a5caaa6::t_ad518fc28330a4 1-251
+internal/provider/signing_key_resource.go
+  s_7295de5a5caaa6::t_8f44b0135d7cc7 5-6,12-14,27,54-57,66,80,87,94,138-155,164-199,229-237,239-243,263-273,276,278,280-321,324-325,332-339,347-363,365-381
+internal/provider/signing_public_key_data_sources.go
+  s_7295de5a5caaa6::t_94a8cfc53e1c55 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ab75c99579921ebbc14e12c95c0e50101cfa1f93",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 6,
+        "output_tokens": 801,
+        "cache_creation_input_tokens": 2575,
+        "cache_read_input_tokens": 488667
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 6,
+          "output_tokens": 801,
+          "cache_creation_input_tokens": 2575,
+          "cache_read_input_tokens": 488667
+        }
+      },
+      "tool_uses": {
+        "bash": 1
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 6,
+        "output_tokens": 801,
+        "cache_creation_input_tokens": 2575,
+        "cache_read_input_tokens": 488667
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
