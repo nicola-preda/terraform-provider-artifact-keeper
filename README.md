@@ -17,10 +17,10 @@ the admin UI; [`docs/`](docs/) has the full schema for every resource.
 
 | What you want to do | Resources |
 |---|---|
-| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership, MCP registry policy | `repository` |
+| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership, MCP registry policy | `repository`, `repository_virtual_member` |
 | Tune a repository's proxy behaviour: cache TTL and size cap, cache-only mode, stale serving and upstream deletes, upstream credentials, egress proxy, path rewrites, npm scope limits, PyPI tracks | `repository_cache_ttl`, `repository_proxy_cache_cap`, `repository_upstream_mode`, `repository_stale_if_error_grace`, `repository_on_upstream_not_found`, `repository_upstream_auth`, `repository_egress_proxy`, `repository_routing_rules`, `repository_upstream_filter`, `repository_npm_scope_policy`, `repository_pypi_track` |
 | Gate what enters a repository: vulnerability scanning, age-based holds on fresh upstream releases, curation rules | `repository_security`, `repository_uncataloged_policy`, `age_gate`, `curation_rule`, `repository_allowlist` |
-| Expire and clean up artifacts on a schedule | `lifecycle_policy` |
+| Expire and clean up artifacts on a schedule | `lifecycle_policy`, `lifecycle_policy_assignment` |
 | Promote artifacts between staging and release repositories, with rules and quality bars | `promotion_rule`, `repository_release_target`, `quality_gate`, `security_policy`, `license_policy` |
 | Sign metadata and artifacts, and manage the signing keys | `signing_key`, `repository_signing_config` |
 | Onboard teams: projects, groups, users, per-repository permissions | `project`, `project_membership`, `group`, `group_membership`, `user`, `user_role_assignment`, `permission` |

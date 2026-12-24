@@ -7,6 +7,15 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+### Added
+
+- **`artifactkeeper_repository_virtual_member`**: one member of a virtual repository with an optional `priority`, so members can come from several modules. Do not combine it with `members` on the same repository
+- **`artifactkeeper_lifecycle_policy_assignment`**: assigns one repository to a lifecycle policy, so a repository's module can attach itself to a shared policy. Leave `repository_ids` unset on that policy
+
+### Fixed
+
+- `artifactkeeper_lifecycle_policy` no longer sends `repository_ids` on update when the configuration leaves it unset. It sent the state's copy, which could attach a repository again that was detached in the same run. Unset, it now shows as known after apply on an update and is read back
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
