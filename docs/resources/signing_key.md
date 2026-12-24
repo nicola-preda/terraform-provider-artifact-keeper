@@ -3,12 +3,12 @@
 page_title: "artifactkeeper_signing_key Resource - artifactkeeper"
 subcategory: ""
 description: |-
-  Manages a signing key used to sign repository metadata/packages in Artifact Keeper. Signing keys are immutable: any change forces a new key. Only the public key material is exposed; the private key is never returned.
+  Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. rotation_trigger rotates it in place and revoked revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only after its repository, or once the config points at another key: use create_before_destroy when replacing one.
 ---
 
 # artifactkeeper_signing_key (Resource)
 
-Manages a signing key used to sign repository metadata/packages in Artifact Keeper. Signing keys are immutable: any change forces a new key. Only the public key material is exposed; the private key is never returned.
+Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. `rotation_trigger` rotates it in place and `revoked` revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only after its repository, or once the config points at another key: use `create_before_destroy` when replacing one.
 
 ## Example Usage
 
@@ -35,7 +35,23 @@ resource "artifactkeeper_signing_key" "global" {
   algorithm = "rsa2048"
 }
 
-# Signing keys are immutable; any change forces a new key. Import by key ID:
+# Rotate in place by changing rotation_trigger. The successor takes over the
+# repository's signing config, the old gpg key keeps co-signing for the overlap
+# window and is deleted with the resource
+resource "artifactkeeper_signing_key" "rpm" {
+  repository_id    = artifactkeeper_repository.rpm_local.id
+  name             = "rpm metadata key"
+  key_type         = "gpg"
+  rotation_trigger = { generation = "2027-01" }
+}
+
+# revoked = true stops a compromised key at once, it cannot be undone
+resource "artifactkeeper_signing_key" "retired" {
+  name    = "retired key"
+  revoked = true
+}
+
+# Any change other than rotation_trigger or revoked forces a new key. Import by key ID:
 #   terraform import artifactkeeper_signing_key.docker_local <key-uuid>
 ```
 
@@ -44,13 +60,15 @@ resource "artifactkeeper_signing_key" "global" {
 
 ### Required
 
-- `name` (String) Display name for the signing key. Changing this forces a new key.
+- `name` (String) Display name for the signing key. Changing this forces a new key. A rotated successor carries the server's ` (rotated)` suffix, state keeps the configured name.
 
 ### Optional
 
 - `algorithm` (String) Key algorithm: `rsa4096` (default), `rsa2048`, or `ed25519` (with `key_type = "gpg"` only, Artifact Keeper 1.11.0). Changing this forces a new key.
 - `key_type` (String) Key family: `rsa` (default) or `gpg`. Debian/RPM repositories sign metadata with OpenPGP and require `gpg`. Set the RSA key size via `algorithm`, not here, an RSA size variant passed as `key_type` is normalized to `rsa` by the server and causes a plan inconsistency. Changing this forces a new key.
 - `repository_id` (String) UUID of the repository this key belongs to. Omit for a global (instance-wide) key. Changing this forces a new key.
+- `revoked` (Boolean) Revoke the key: it stops signing at once and a rotation predecessor stops co-signing. Revoking cannot be undone, setting it back to `false` forces a new key. A revoked key cannot be rotated. Defaults to `false`.
+- `rotation_trigger` (Map of String) Arbitrary values that rotate the key when they change, like `keepers` on the `random` resources. Rotating generates a successor with the same type and algorithm, deactivates this key and moves the repository's signing config to the successor, so `id`, `fingerprint`, `key_id` and `public_key_pem` change. A `gpg` predecessor keeps co-signing Debian and RPM metadata for the server's overlap window (`SIGNING_KEY_ROTATION_OVERLAP_SECS`, 14 days by default). Setting it on create rotates nothing.
 - `uid_email` (String) OpenPGP user-ID email embedded in a `gpg` key. Changing this forces a new key.
 - `uid_name` (String) OpenPGP user-ID name embedded in a `gpg` key. Changing this forces a new key.
 
@@ -63,6 +81,7 @@ resource "artifactkeeper_signing_key" "global" {
 - `is_active` (Boolean) Whether the key is currently active (revoking or rotating the key out-of-band clears this).
 - `key_id` (String) OpenPGP key ID, if applicable.
 - `last_used_at` (String) RFC 3339 timestamp of the key's last use, if ever used.
+- `previous_key_ids` (List of String) UUIDs of the keys this one was rotated from, oldest first. They stay in Artifact Keeper for the overlap window and are deleted with the resource.
 - `public_key_pem` (String) The public key in PEM format, for client import. Not secret.
 
 ## Import

@@ -225,6 +225,8 @@ func (p *artifactKeeperProvider) DataSources(_ context.Context) []func() datasou
 		NewUserDataSource,
 		NewGroupDataSource,
 		NewProjectDataSource,
+		NewSigningKeyPublicDataSource,
+		NewRepositorySigningPublicKeyDataSource,
 	}
 }
 

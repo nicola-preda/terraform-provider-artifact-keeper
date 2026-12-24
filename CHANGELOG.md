@@ -7,6 +7,12 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+### Added
+
+- `rotation_trigger` on `artifactkeeper_signing_key`: changing it rotates the key in place instead of replacing it. The successor takes over the repository's signing config, a `gpg` predecessor keeps co-signing for the server's overlap window, `previous_key_ids` lists the predecessors and destroy deletes them too
+- `revoked` on `artifactkeeper_signing_key`: revokes the key, which cannot be undone, so setting it back to `false` replaces the key
+- **`data.artifactkeeper_signing_key_public`** and **`data.artifactkeeper_repository_signing_public_key`**: a key's public half by key UUID, or the active metadata signing key of a repository, for apt, rpm and apk client keyrings
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.

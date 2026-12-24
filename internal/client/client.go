@@ -103,8 +103,8 @@ func IsNotFound(err error) bool {
 // transiently-failed request (the initial try plus retries).
 const maxAttempts = 4
 
-// do performs a JSON request. body and out may be nil. A non-2xx status returns
-// an *APIError.
+// do performs a JSON request. body and out may be nil, a *string out takes the
+// raw response body. A non-2xx status returns an *APIError.
 //
 // The server sheds load with 503 + Retry-After and rate-limits with 429 (both
 // reject the request before acting on it), so do retries those, and transient
@@ -174,6 +174,10 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			return &APIError{StatusCode: resp.StatusCode, Message: extractMessage(data), Body: string(data)}
+		}
+		if s, ok := out.(*string); ok {
+			*s = string(data)
+			return nil
 		}
 		if out != nil && len(data) > 0 {
 			if err := json.Unmarshal(data, out); err != nil {
