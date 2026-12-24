@@ -1,0 +1,40 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_11844af76777f9 10-17
+MAINTAINING.md
+  s_7295de5a5caaa6::t_f99b1e5b478322 217,668-670
+README.md
+  s_7295de5a5caaa6::t_c0458a6d547ac3 33,38
+docs/resources/plugin.md
+  s_7295de5a5caaa6::t_e871c7d6447bd6 6,11,27-41,55-57
+examples/resources/artifactkeeper_plugin/resource.tf
+  s_7295de5a5caaa6::t_fd39a16141dbbc 12-26
+internal/client/client.go
+  s_7295de5a5caaa6::t_19f2127adfb5c9 14,123-142,144,172
+internal/client/plugin.go
+  s_7295de5a5caaa6::t_306cf92014d783 28,59-68
+internal/client/plugin_test.go
+  s_7295de5a5caaa6::t_6a27fc1c8818cc 1-53
+internal/provider/plugin_resource.go
+  s_7295de5a5caaa6::t_dc458bcbedd938 5-6,9-10,12,18,28,37-39,41-59,68,76-78,81-91,144-165,307-309,358-415
+internal/provider/plugin_zip_acc_test.go
+  s_7295de5a5caaa6::t_b167bc76e710b7 1-83
+internal/provider/plugin_zip_test.go
+  s_7295de5a5caaa6::t_85cb3279ae8e2e 1-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4c1a085acea4c0361fdc381cf929c885a3d3bd6e",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
