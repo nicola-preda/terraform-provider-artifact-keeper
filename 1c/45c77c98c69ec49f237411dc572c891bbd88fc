@@ -1,0 +1,108 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_ddc29a8974d21c 10-14
+README.md
+  s_7295de5a5caaa6::t_1f0a76a294983f 35-36
+docs/data-sources/config_export.md
+  s_7295de5a5caaa6::t_60e21b654060c4 1-36
+docs/data-sources/peer.md
+  s_7295de5a5caaa6::t_6c414024315497 1-42
+docs/data-sources/service_account.md
+  s_7295de5a5caaa6::t_e5b77d342cad9f 1-42
+docs/data-sources/sso_ldap.md
+  s_7295de5a5caaa6::t_85a1feed8cdb6f 1-38
+docs/data-sources/sso_oidc.md
+  s_7295de5a5caaa6::t_e95aaf3cc681a5 1-39
+docs/data-sources/sso_saml.md
+  s_7295de5a5caaa6::t_bce248f0d1808d 1-40
+docs/data-sources/storage_backends.md
+  s_7295de5a5caaa6::t_756edfe81bfe18 1-34
+docs/data-sources/system_config.md
+  s_7295de5a5caaa6::t_1a1467c60a8420 1-47
+docs/data-sources/webhook_jwks.md
+  s_7295de5a5caaa6::t_85d34f8331bfba 1-32
+examples/data-sources/artifactkeeper_config_export/data-source.tf
+  s_7295de5a5caaa6::t_c91aca48bc3170 1-8
+examples/data-sources/artifactkeeper_peer/data-source.tf
+  s_7295de5a5caaa6::t_92dbf8d8345e1c 1-9
+examples/data-sources/artifactkeeper_service_account/data-source.tf
+  s_7295de5a5caaa6::t_2cd65dcbae151e 1-10
+examples/data-sources/artifactkeeper_sso_ldap/data-source.tf
+  s_7295de5a5caaa6::t_7107748e564c57 1-7
+examples/data-sources/artifactkeeper_sso_oidc/data-source.tf
+  s_7295de5a5caaa6::t_50aeea91a5eb28 1-9
+examples/data-sources/artifactkeeper_sso_saml/data-source.tf
+  s_7295de5a5caaa6::t_6cd5eef1e9444c 1-8
+examples/data-sources/artifactkeeper_storage_backends/data-source.tf
+  s_7295de5a5caaa6::t_504359b6b8fb1e 1-10
+examples/data-sources/artifactkeeper_system_config/data-source.tf
+  s_7295de5a5caaa6::t_4d4445a00cd59e 1-9
+examples/data-sources/artifactkeeper_webhook_jwks/data-source.tf
+  s_7295de5a5caaa6::t_689af2e98fd7a7 1-7
+internal/client/reference.go
+  s_7295de5a5caaa6::t_0ba443c432a9de 1-123
+internal/provider/instance_data_sources.go
+  s_7295de5a5caaa6::t_04a908ebdfba26 1-279
+internal/provider/peer_data_source.go
+  s_7295de5a5caaa6::t_5c499b26d6cae5 1-80
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_e7959078e67155 228-236
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_a41278d1b7cbc6 34-35
+internal/provider/reference_data_sources_acc_test.go
+  s_7295de5a5caaa6::t_dcc33264803105 1-158
+internal/provider/reference_data_sources_test.go
+  s_7295de5a5caaa6::t_8dd7c40d5df5b4 1-73
+internal/provider/reference_helpers.go
+  s_7295de5a5caaa6::t_32a1af3c969ea6 1-34
+internal/provider/service_account_data_source.go
+  s_7295de5a5caaa6::t_6f1014d5c1aff4 1-77
+internal/provider/sso_data_sources.go
+  s_7295de5a5caaa6::t_50470610060218 1-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1c45c77c98c69ec49f237411dc572c891bbd88fc",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 30,
+        "output_tokens": 4934,
+        "cache_creation_input_tokens": 11175,
+        "cache_read_input_tokens": 2374188
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 30,
+          "output_tokens": 4934,
+          "cache_creation_input_tokens": 11175,
+          "cache_read_input_tokens": 2374188
+        }
+      },
+      "tool_uses": {
+        "bash": 5,
+        "sendmessage": 1
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 30,
+        "output_tokens": 4934,
+        "cache_creation_input_tokens": 11175,
+        "cache_read_input_tokens": 2374188
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
