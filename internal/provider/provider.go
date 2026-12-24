@@ -225,6 +225,15 @@ func (p *artifactKeeperProvider) DataSources(_ context.Context) []func() datasou
 		NewUserDataSource,
 		NewGroupDataSource,
 		NewProjectDataSource,
+		NewServiceAccountDataSource,
+		NewPeerDataSource,
+		NewSsoOidcDataSource,
+		NewSsoLdapDataSource,
+		NewSsoSamlDataSource,
+		NewSystemConfigDataSource,
+		NewStorageBackendsDataSource,
+		NewWebhookJwksDataSource,
+		NewConfigExportDataSource,
 	}
 }
 
