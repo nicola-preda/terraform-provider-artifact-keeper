@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -119,7 +120,28 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 		}
 		bodyBytes = b
 	}
+	return c.send(ctx, method, path, bodyBytes, "application/json", out)
+}
 
+// doMultipart uploads data as the one file field of a multipart/form-data
+// POST, with the same retries as do
+func (c *Client) doMultipart(ctx context.Context, path, field, filename string, data []byte, out any) error {
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	part, err := w.CreateFormFile(field, filename)
+	if err != nil {
+		return err
+	}
+	if _, err := part.Write(data); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return c.send(ctx, http.MethodPost, path, buf.Bytes(), w.FormDataContentType(), out)
+}
+
+func (c *Client) send(ctx context.Context, method, path string, bodyBytes []byte, contentType string, out any) error {
 	u := *c.baseURL
 	// A "?query" suffix in path sets the URL query (callers pre-escape values);
 	// paths without one are unaffected.
@@ -147,7 +169,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 			return err
 		}
 		if bodyBytes != nil {
-			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Content-Type", contentType)
 		}
 		req.Header.Set("Accept", "application/json")
 		if c.userAgent != "" {

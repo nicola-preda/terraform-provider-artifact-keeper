@@ -30,12 +30,12 @@ the admin UI; [`docs/`](docs/) has the full schema for every resource.
 | Import from a legacy registry (Nexus, Artifactory) | `migration_source`, `migration_job` |
 | Prove ownership of an MCP namespace's domain | `mcp_namespace_proof` |
 | Notify on events | `webhook`, `email_subscription` |
-| Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
+| Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins installed from git or a zip | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
 | Announce maintenance windows in the UI and on API responses | `system_banner` |
 | Look up objects you don't manage here, by their natural key | `data.artifactkeeper_repository`, `data.artifactkeeper_project`, `data.artifactkeeper_user`, `data.artifactkeeper_group` |
 
 Deliberately **not** modelled, because they aren't declarative state: imperative actions
-(approvals, promotion and migration runs, quarantine release, plugin installs, cache
+(approvals, promotion and migration runs, quarantine release, plugin reloads, cache
 invalidation, storage GC, backup runs), read-only and monitoring endpoints, the package
 wire protocols themselves, and SMTP (env-configured upstream, with only a test endpoint).
 [MAINTAINING.md](MAINTAINING.md#capability-gaps-backend-offers-provider-doesnt-model) has

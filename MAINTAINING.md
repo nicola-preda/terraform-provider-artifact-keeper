@@ -214,7 +214,7 @@ Rust names (provider Go names differ where noted).
 | `peer` | `POST /peers`, `GET/DELETE /peers/{id}` (no update) | `handlers/peers.rs` | `PeerInstanceResponse`, `RegisterPeerRequest` |
 | `migration_source` | `POST /migrations/connections`, `GET/DELETE …/{id}` | `handlers/migration.rs` | `ConnectionResponse`, `CreateConnectionRequest`, `ConnectionCredentials` |
 | `migration_job` | `POST /migrations`, `GET/DELETE …/{id}` (creates a pending job only; start/pause/cancel are imperative, not modeled) | `handlers/migration.rs` | `MigrationJobResponse`, `CreateMigrationRequest`, `MigrationConfig` |
-| `plugin` | `POST /plugins/install/git`, `GET/DELETE …/{id}`, `POST …/{id}/enable`\|`disable`\|`config` (git installs only; zip/local/reload not modelled) | `handlers/plugins.rs` | `PluginResponse`, `InstallFromGitRequest`, `PluginInstallResponse`, `UpdatePluginConfigRequest` |
+| `plugin` | `POST /plugins/install/git`, `POST /plugins/install/zip` (multipart field `file`), `GET/DELETE …/{id}`, `POST …/{id}/enable`\|`disable`\|`config` (local installs and reload not modelled, the backend refuses to reload a zip plugin and the runtime never reads the stored config, so a config change needs no reload) | `handlers/plugins.rs` | `PluginResponse`, `InstallFromGitRequest`, `PluginInstallResponse`, `UpdatePluginConfigRequest` |
 | `repository_security` | `GET/PUT /repositories/{key}/security` (per-repo scan config; upsert, no delete) | `handlers/security.rs`, `services/scan_config_service.rs` | `RepoSecurityResponse`/`ScanConfigResponse`, `UpsertScanConfigRequest` |
 | `repository_cache_ttl` | `GET/PUT /repositories/{key}/cache-ttl` | `handlers/repositories.rs` | `CacheTtlResponse`, `SetCacheTtlRequest` |
 | `repository_npm_scope_policy` | `GET/PUT /repositories/{key}/npm-scope-policy` | `handlers/repositories.rs` | `NpmScopePolicyResponse`, `SetNpmScopePolicyRequest` |
@@ -665,7 +665,9 @@ actually *running* a migration (start / test-connection) sit outside it; they ne
 systems (a reachable peer, an IdP, an installable WASM plugin git repo, a live source
 registry) to exercise. `plugin` is source-verified against 1.8.0 (every endpoint, field, and
 the `active` status string checked against `handlers/plugins.rs`) plus unit-tested, but has
-not had a live end-to-end apply; `peer_instance_label` is source-verified the same way
+not had a live end-to-end apply. `TestAccPluginZip` (1.13.4) proves the zip upload reaches the
+server's package validation, a real install needs a WASM component built against the server's
+WIT (the example plugin's released zips predate it and are refused); `peer_instance_label` is source-verified the same way
 against `handlers/peer_instance_labels.rs`.
 
 ## Client behavior

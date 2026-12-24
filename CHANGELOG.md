@@ -7,6 +7,14 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+### Added
+
+- `source_zip` and `source_zip_hash` on `artifactkeeper_plugin`: install a plugin package from a local zip (`plugin.toml` plus `plugin.wasm`) instead of git. The provider hashes the file on every plan, a change of content reinstalls the plugin and moving the file does not. Set `source_zip_hash` (`filesha256(...)`) to plan without the file, the upload is checked against it
+
+### Changed
+
+- `source_git_url` on `artifactkeeper_plugin` is optional, exactly one of `source_git_url` and `source_zip` is required
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
