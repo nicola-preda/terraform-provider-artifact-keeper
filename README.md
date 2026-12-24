@@ -73,6 +73,8 @@ resource "artifactkeeper_repository" "npm_proxy" {
 (traded for a token at `POST /api/v1/auth/login`). Any of these can come from the
 environment: `ARTIFACT_KEEPER_TOKEN`, `ARTIFACT_KEEPER_USERNAME`, `ARTIFACT_KEEPER_PASSWORD`.
 
+Use an unrestricted admin token: an admin user's token with the `*` or `admin` scope and no repository restriction (`repo_selector`, `repository_ids`). Artifact Keeper holds a token to its scopes and repositories on every route, so a restricted token is refused admin calls such as group management or webhook secret rotation.
+
 ## Gotchas
 
 - **Destroying a `repository`, `user`, or `group` is irreversible.** Deleting a repository

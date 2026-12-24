@@ -61,7 +61,7 @@ func (p *artifactKeeperProvider) Schema(_ context.Context, _ provider.SchemaRequ
 			"token": schema.StringAttribute{
 				Optional:            true,
 				Sensitive:           true,
-				MarkdownDescription: "API token (Bearer) used to authenticate. Takes precedence over `username`/`password`. May also be set via `ARTIFACT_KEEPER_TOKEN`.",
+				MarkdownDescription: "API token (Bearer) used to authenticate. Takes precedence over `username`/`password`. Use an unrestricted admin token: an admin user's token with the `*` or `admin` scope and no repository restriction (`repo_selector`, `repository_ids`). Artifact Keeper holds a token to its scopes and repositories on every route, so a restricted token is refused admin calls such as group management or webhook secret rotation. May also be set via `ARTIFACT_KEEPER_TOKEN`.",
 			},
 			"username": schema.StringAttribute{
 				Optional:            true,
