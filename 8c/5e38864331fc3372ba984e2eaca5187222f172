@@ -1,0 +1,50 @@
+MAINTAINING.md
+  s_7295de5a5caaa6::t_04cfaa194bb1d2 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8c5e38864331fc3372ba984e2eaca5187222f172",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "unknown"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 36,
+        "output_tokens": 7740,
+        "cache_creation_input_tokens": 14027,
+        "cache_read_input_tokens": 6545538
+      },
+      "by_tool_model": {
+        "claude::unknown": {
+          "input_tokens": 36,
+          "output_tokens": 7740,
+          "cache_creation_input_tokens": 14027,
+          "cache_read_input_tokens": 6545538
+        }
+      },
+      "tool_uses": {
+        "bash": 6,
+        "sendmessage": 2
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 36,
+        "output_tokens": 7740,
+        "cache_creation_input_tokens": 14027,
+        "cache_read_input_tokens": 6545538
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
