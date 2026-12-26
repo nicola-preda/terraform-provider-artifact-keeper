@@ -1,7 +1,12 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -66,5 +71,50 @@ func TestRepositoryRemoteFieldsWireShape(t *testing.T) {
 	}
 	if repo.GenericForwardedQueryParams == nil || repo.ComposerUpstreamSearch != nil {
 		t.Errorf("decoded %v / %v", repo.GenericForwardedQueryParams, repo.ComposerUpstreamSearch)
+	}
+}
+
+// DELETE answers 202 with a job, the row goes a moment later
+func TestDeleteRepositoryWaitsForTheJob(t *testing.T) {
+	var polls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodDelete && r.URL.Path == "/api/v1/repositories/gone":
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"id":"j1","status":"pending","phase":"queued"}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/api/v1/repositories/bad":
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"id":"j2","status":"running","phase":"collect"}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/api/v1/repositories/old":
+			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/api/v1/repository-deletions/j1":
+			if polls.Add(1) < 3 {
+				_, _ = w.Write([]byte(`{"id":"j1","status":"running","phase":"delete_rows"}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"id":"j1","status":"running","phase":"purge"}`))
+		case r.URL.Path == "/api/v1/repository-deletions/j2":
+			_, _ = w.Write([]byte(`{"id":"j2","status":"failed","phase":"delete_rows","error_summary":"boom"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := New(Config{Endpoint: srv.URL, Token: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeleteRepository(context.Background(), "gone"); err != nil {
+		t.Fatalf("gone: %v", err)
+	}
+	if n := polls.Load(); n != 3 {
+		t.Fatalf("gone: %d polls, want 3", n)
+	}
+	if err := c.DeleteRepository(context.Background(), "bad"); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("bad: want the job error, got %v", err)
+	}
+	if err := c.DeleteRepository(context.Background(), "old"); err != nil {
+		t.Fatalf("old: %v", err)
 	}
 }

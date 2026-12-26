@@ -2,8 +2,10 @@ package client
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // Repository mirrors RepositoryResponse (GET /repositories/{key}).
@@ -217,8 +219,72 @@ func (c *Client) UpdateRepository(ctx context.Context, key string, req UpdateRep
 	return &out, nil
 }
 
+// RepositoryDeletion is the delete job DELETE /repositories/{key} answers with
+// (202, Artifact Keeper 1.12.0+), also read from GET /repository-deletions/{id}
+type RepositoryDeletion struct {
+	ID           string  `json:"id"`
+	Status       string  `json:"status"`
+	Phase        string  `json:"phase"`
+	ErrorSummary *string `json:"error_summary"`
+}
+
+// The repository row is gone once the job is past delete_rows, the object
+// purge that follows can take long on a big repository and blocks nothing
+func (d *RepositoryDeletion) rowGone() bool {
+	switch d.Status {
+	case "completed", "completed_with_errors":
+		return true
+	}
+	switch d.Phase {
+	case "purge", "cleanup", "done":
+		return true
+	}
+	return false
+}
+
+// RepositoryDeleteTimeout caps how long DeleteRepository waits for the job
+var RepositoryDeleteTimeout = 10 * time.Minute
+
+// DeleteRepository deletes a repository and waits until its row is gone. The
+// key stops resolving at once, but the job removes the row a moment later,
+// and until then whatever it references (a project, a signing key, a storage
+// backend) can't be deleted
 func (c *Client) DeleteRepository(ctx context.Context, key string) error {
-	return c.do(ctx, http.MethodDelete, "/repositories/"+url.PathEscape(key), nil, nil)
+	var job RepositoryDeletion
+	if err := c.do(ctx, http.MethodDelete, "/repositories/"+url.PathEscape(key), nil, &job); err != nil {
+		return err
+	}
+	if job.ID == "" {
+		return nil
+	}
+	deadline := time.Now().Add(RepositoryDeleteTimeout)
+	wait := 50 * time.Millisecond
+	for !job.rowGone() {
+		if job.Status == "failed" {
+			msg := ""
+			if job.ErrorSummary != nil {
+				msg = ": " + *job.ErrorSummary
+			}
+			return fmt.Errorf("repository %s delete job %s failed%s", key, job.ID, msg)
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("repository %s delete job %s still %s/%s after %s", key, job.ID, job.Status, job.Phase, RepositoryDeleteTimeout)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+		wait = min(wait*2, 2*time.Second)
+		id := job.ID
+		if err := c.do(ctx, http.MethodGet, "/repository-deletions/"+url.PathEscape(id), nil, &job); err != nil {
+			if IsNotFound(err) {
+				return nil
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 // VirtualMember is an entry of GET /repositories/{key}/members, ordered by
