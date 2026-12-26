@@ -1,0 +1,89 @@
+internal/client/sso_oidc.go
+  s_7295de5a5caaa6::t_fea77abf679a67 4,6,11-12,14-40,44-57
+  s_7295de5a5caaa6::t_c373b37cdba0ef 13
+internal/client/sso_oidc_test.go
+  s_7295de5a5caaa6::t_9a907770f473d0 1-51
+internal/provider/api_token_resource.go
+  s_7295de5a5caaa6::t_eeab8c2182da3b 65
+internal/provider/repo_token_resource.go
+  s_7295de5a5caaa6::t_d62b5863525893 63
+internal/provider/service_account_token_resource.go
+  s_7295de5a5caaa6::t_647c0478a2daeb 61
+internal/provider/user_api_token_resource.go
+  s_7295de5a5caaa6::t_a0f9c0ebe6f7b6 58
+docs/resources/api_token.md
+  s_7295de5a5caaa6::t_789151643df66f 6,11
+docs/resources/repo_token.md
+  s_7295de5a5caaa6::t_3d4957d23025b5 6,11
+docs/resources/service_account_token.md
+  s_7295de5a5caaa6::t_7210bba70be2df 6,11
+docs/resources/user_api_token.md
+  s_7295de5a5caaa6::t_9a9b7d37bf48e2 6,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1eab03a99387b8967eddaffedf7b02bddcb087fa",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 97,
+    "ai_accepted": 97,
+    "git_diff_deleted_lines": 14,
+    "git_diff_added_lines": 97,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 97,
+        "ai_accepted": 97
+      }
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 52,
+        "output_tokens": 15897,
+        "cache_creation_input_tokens": 430747,
+        "cache_read_input_tokens": 7813247
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 52,
+          "output_tokens": 15897,
+          "cache_creation_input_tokens": 430747,
+          "cache_read_input_tokens": 7813247
+        }
+      },
+      "tool_uses": {
+        "agent": 3,
+        "bash": 23
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 52,
+        "output_tokens": 15897,
+        "cache_creation_input_tokens": 430747,
+        "cache_read_input_tokens": 7813247
+      }
+    },
+    "origins": [
+      "13085a633f291be3b84851ebd28e1266fb434997",
+      "298db6025177860c80430cd807749c1d043540d2",
+      "399e47bc60022293c651be21ba3db27b7251db03",
+      "afc9502df850b148a01d2556a91ffdf27db7273b"
+    ]
+  },
+  "proton_build": "1.7.6-proton.8"
+}

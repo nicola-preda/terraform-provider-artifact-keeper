@@ -1,0 +1,48 @@
+internal/client/repository.go
+  s_7295de5a5caaa6::t_75881fbb2a9613 5,8,222-251,253-287
+internal/client/repository_test.go
+  s_7295de5a5caaa6::t_3ce313dc3d057d 4,6-9,76-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5032ef1606eeecdb7662eefd6965e4014c2900ea",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 117,
+    "ai_accepted": 117,
+    "git_diff_deleted_lines": 1,
+    "git_diff_added_lines": 117,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 117,
+        "ai_accepted": 117
+      }
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "tool_uses": {
+        "agent": 1,
+        "bash": 4,
+        "sendmessage": 1
+      }
+    },
+    "origins": [
+      "3b7d1c10321fb382a26ce30e0a5e941cd0535f75"
+    ]
+  },
+  "proton_build": "1.7.6-proton.8"
+}
