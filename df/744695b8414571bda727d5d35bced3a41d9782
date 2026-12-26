@@ -1,0 +1,40 @@
+docker-compose.test.yml
+  s_7295de5a5caaa6::t_648f91fa6599a7 53
+internal/client/webhook.go
+  s_7295de5a5caaa6::t_f14acad7331852 83-102
+internal/provider/api_token_resource.go
+  s_7295de5a5caaa6::t_f508310da07009 82
+internal/provider/curation_rule_resource.go
+  s_7295de5a5caaa6::t_c75dc65f7f5745 126
+internal/provider/license_policy_resource.go
+  s_7295de5a5caaa6::t_d7bd5b3a89d062 91,98,104
+internal/provider/migration_job_resource.go
+  s_7295de5a5caaa6::t_b4b1589828ceda 90
+internal/provider/migration_source_resource.go
+  s_7295de5a5caaa6::t_66dc20802e1659 81
+internal/provider/signing_key_resource.go
+  s_7295de5a5caaa6::t_28e9cb13bbfb74 297
+internal/provider/webhook_resource.go
+  s_7295de5a5caaa6::t_bc2ba714b612e3 5-6,8,29,46,66,93-94,98-103,121,128,135,167-180,250,291,295-296,298,300,305-324,343,345,399
+internal/provider/webhook_rotation_acc_test.go
+  s_7295de5a5caaa6::t_f1fae9c041fa5e 1-109
+internal/provider/webhook_rotation_test.go
+  s_7295de5a5caaa6::t_e35f846910f231 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "df744695b8414571bda727d5d35bced3a41d9782",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
