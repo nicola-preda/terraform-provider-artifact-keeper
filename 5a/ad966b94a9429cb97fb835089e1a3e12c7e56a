@@ -1,0 +1,22 @@
+internal/client/sso_oidc_test.go
+  s_7295de5a5caaa6::t_9cee080f7276fa 104-132
+internal/provider/sso_oidc_env_test.go
+  s_7295de5a5caaa6::t_f0f2033d7dc761 1-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5aad966b94a9429cb97fb835089e1a3e12c7e56a",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
