@@ -3,12 +3,12 @@
 page_title: "artifactkeeper_service_account_token Resource - artifactkeeper"
 subcategory: ""
 description: |-
-  An access token owned by an artifactkeeper_service_account. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only.
+  An access token owned by an artifactkeeper_service_account. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with username and password mints unbound tokens.
 ---
 
 # artifactkeeper_service_account_token (Resource)
 
-An access token owned by an `artifactkeeper_service_account`. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only.
+An access token owned by an `artifactkeeper_service_account`. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with `username` and `password` mints unbound tokens.
 
 ## Example Usage
 

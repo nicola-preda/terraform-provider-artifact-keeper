@@ -58,7 +58,7 @@ func (r *serviceAccountTokenResource) Metadata(_ context.Context, req resource.M
 
 func (r *serviceAccountTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "An access token owned by an `artifactkeeper_service_account`. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only.",
+		MarkdownDescription: "An access token owned by an `artifactkeeper_service_account`. Immutable, any change forces a new token; the secret is returned only on creation (not recoverable on import). Admin-only. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with `username` and `password` mints unbound tokens.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,

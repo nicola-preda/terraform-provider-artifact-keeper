@@ -3,19 +3,19 @@
 page_title: "artifactkeeper_webhook Resource - artifactkeeper"
 subcategory: ""
 description: |-
-  An outbound webhook. There's no update for the definition, so changing anything other than is_enabled forces a new webhook; is_enabled toggles in place. Admin-only.
+  An outbound webhook. There's no update for the definition, so changing anything other than is_enabled or secret_rotation_trigger forces a new webhook. is_enabled toggles in place and secret_rotation_trigger rotates a server-generated secret in place. Admin-only.
 ---
 
 # artifactkeeper_webhook (Resource)
 
-An outbound webhook. There's no update for the definition, so changing anything other than `is_enabled` forces a new webhook; `is_enabled` toggles in place. Admin-only.
+An outbound webhook. There's no update for the definition, so changing anything other than `is_enabled` or `secret_rotation_trigger` forces a new webhook. `is_enabled` toggles in place and `secret_rotation_trigger` rotates a server-generated secret in place. Admin-only.
 
 ## Example Usage
 
 ```terraform
-# An outbound webhook. Requires an admin token to create. Only is_enabled can
-# change in place; any other change replaces the webhook. If secret is omitted
-# the server generates one that is not retrievable afterwards.
+# An outbound webhook. Requires an admin token to create. Only is_enabled and
+# secret_rotation_trigger change in place, any other change replaces the
+# webhook
 resource "artifactkeeper_webhook" "ci_notify" {
   name   = "ci-notify"
   url    = "https://hooks.example.com/artifact-keeper"
@@ -33,6 +33,21 @@ resource "artifactkeeper_webhook" "ci_notify" {
 
 variable "webhook_secret" {
   type      = string
+  sensitive = true
+}
+
+# A server-generated secret, rotated in place by changing
+# secret_rotation_trigger. The new secret lands in secret, the old one is still
+# accepted for 24 hours and a second rotation inside that window is refused
+resource "artifactkeeper_webhook" "audit" {
+  name                    = "audit-feed"
+  url                     = "https://audit.example.com/artifact-keeper"
+  events                  = ["artifact_uploaded"]
+  secret_rotation_trigger = { generation = "2027-01" }
+}
+
+output "audit_webhook_secret" {
+  value     = artifactkeeper_webhook.audit.secret
   sensitive = true
 }
 ```
@@ -55,7 +70,8 @@ variable "webhook_secret" {
 - `is_enabled` (Boolean) Whether the webhook is enabled. Defaults to `true`. This is the only attribute that can be changed in place.
 - `payload_template` (String) Payload layout for the target platform. Defaults to `generic`. Changing this forces a new webhook.
 - `repository_id` (String) UUID of the repository this webhook is scoped to. Omit for a global webhook. Changing this forces a new webhook.
-- `secret` (String, Sensitive) Signing secret used to HMAC delivery bodies. If omitted, the server generates one and it is captured into state here (the API returns it only once, in the raw create response, and never again). Not returned by the API on read; preserved from state. Changing this forces a new webhook. Conflicts with `secret_wo`, which keeps a caller-supplied secret out of state.
+- `secret` (String, Sensitive) Signing secret used to HMAC delivery bodies. If omitted, the server generates one and it is captured into state here (the API returns it only once, in the raw create response, and never again). Not returned by the API on read; preserved from state. Changing this forces a new webhook, removing it from the configuration keeps the secret in force. Conflicts with `secret_wo`, which keeps a caller-supplied secret out of state.
+- `secret_rotation_trigger` (Map of String) Arbitrary values that rotate a server-generated signing secret when they change, like `keepers` on the `random` resources. Artifact Keeper generates the new secret (`POST /webhooks/{id}/rotate-secret`), returns it once and the provider stores it in `secret`. The webhook keeps its id and deliveries, and the previous secret is still accepted for 24 hours so receivers can switch over. A second rotation inside those 24 hours is refused with `409 rotation_already_in_progress`, the apply fails and the next apply after the window retries. Needs `AK_WEBHOOK_SECRET_KEY` on the server. Setting it on create rotates nothing. Conflicts with `secret` and `secret_wo`, a caller-chosen secret cannot be rotated in place.
 - `secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `secret`, never stored in plan or state. Needs Terraform 1.11 or OpenTofu 1.11 or later. Bump `secret_wo_version` to send a new value.
 - `secret_wo_version` (Number) Change this to send `secret_wo` again, the write-only value itself is not compared between runs. Changing it forces a new resource, like `secret`.
 - `signing_mode` (String) How deliveries are signed (Artifact Keeper 1.11.0): `hmac` (default, with `secret`), `asymmetric` (the instance Ed25519 key, verifiable against `GET /api/v1/webhooks/jwks`), or `both`. The asymmetric modes need `AK_WEBHOOK_SECRET_KEY` on the server. Changing this forces a new webhook.

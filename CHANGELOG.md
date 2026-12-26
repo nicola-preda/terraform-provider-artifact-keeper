@@ -7,6 +7,44 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+## [1.13.4] - 2026-12-26
+
+Validated against Artifact Keeper 1.13.4, a security release with no route or request field change the provider uses. The new resources need 1.13.3 or later, the rest works from 1.12.0 on as before.
+
+### Added
+
+- **`artifactkeeper_repository_virtual_member`**: one member of a virtual repository with an optional `priority`, so members can come from several modules. Do not combine it with `members` on the same repository
+- **`artifactkeeper_lifecycle_policy_assignment`**: assigns one repository to a lifecycle policy, so a repository's module can attach itself to a shared policy. Leave `repository_ids` unset on that policy
+- **`artifactkeeper_repository_mcp_pin`**: approves one `name@version` of an MCP server a Remote MCP repository's catalog already lists, with an optional `reason`. Destroy reopens the pin for review (Artifact Keeper has no pin delete). A pin someone blocks or reopens is pinned again on the next apply, a pinned version whose upstream content changed stays in review with a warning
+- **`artifactkeeper_mcp_namespace_proof_verification`**: verifies an `artifactkeeper_mcp_namespace_proof` once its challenge is published and fails the apply when Artifact Keeper cannot find it, with `retry_timeout` (default `2m`) for DNS propagation. Meant to `depends_on` the DNS or web resource that publishes the record. A proof that stops verifying drops out of state, so the next apply checks it again
+- `secret_rotation_trigger` on `artifactkeeper_webhook`: changing it rotates a server-generated signing secret in place (`POST /webhooks/{id}/rotate-secret`) and stores the new one in `secret`. The webhook keeps its id and deliveries, the previous secret is still accepted for 24 hours, and a second rotation inside that window is refused with 409 (the apply fails, the trigger in state stays, the next apply after the window retries). Conflicts with `secret` and `secret_wo`, a caller-chosen secret cannot be rotated in place
+- `rotation_trigger` on `artifactkeeper_signing_key`: changing it rotates the key in place instead of replacing it. The successor takes over the repository's signing config, a `gpg` predecessor keeps co-signing for the server's overlap window, `previous_key_ids` lists the predecessors and destroy deletes them too
+- `revoked` on `artifactkeeper_signing_key`: revokes the key, which cannot be undone, so setting it back to `false` replaces the key
+- **`data.artifactkeeper_signing_key_public`** and **`data.artifactkeeper_repository_signing_public_key`**: a key's public half by key UUID, or the active metadata signing key of a repository, for apt, rpm and apk client keyrings
+- Data sources to reference objects managed elsewhere: **`data.artifactkeeper_service_account`** (by the name it was created with), **`data.artifactkeeper_peer`**, **`data.artifactkeeper_sso_oidc`**, **`data.artifactkeeper_sso_ldap`** and **`data.artifactkeeper_sso_saml`** (by name). Secrets are never read
+- Instance data sources: **`data.artifactkeeper_system_config`** (upload limit, storage backend, sign-in methods, scanners, plus the whole document as JSON) and **`data.artifactkeeper_storage_backends`**, to check what an instance offers at plan time, **`data.artifactkeeper_webhook_jwks`** for receivers that verify asymmetric webhook signatures, and **`data.artifactkeeper_config_export`**, the config-as-code export as a read-only snapshot for drift reviews
+- `source_zip` and `source_zip_hash` on `artifactkeeper_plugin`: install a plugin package from a local zip (`plugin.toml` plus `plugin.wasm`) instead of git. The provider hashes the file on every plan, a change of content reinstalls the plugin and moving the file does not. Set `source_zip_hash` (`filesha256(...)`) to plan without the file, the upload is checked against it
+
+### Changed
+
+- `source_git_url` on `artifactkeeper_plugin` is optional, exactly one of `source_git_url` and `source_zip` is required
+- Provider docs: the `token` must be an unrestricted admin token, Artifact Keeper refuses admin calls through a token restricted by scope or repository
+- Token resources document the 1.13.4 binding: a token minted through an API token expires no later than that token and is revoked with it, so revoking or replacing the provider's API token revokes the tokens it minted and the next plan recreates them. A provider that signs in with `username` and `password` mints unbound tokens
+- `docker-compose.test.yml` sets a test `AK_WEBHOOK_SECRET_KEY`, which webhook secret rotation needs
+
+### Fixed
+
+- `artifactkeeper_sso_oidc` and `data.artifactkeeper_sso_oidc` read an OIDC provider bootstrapped from `OIDC_*` environment variables (#29). Artifact Keeper returns its internal `env_owned_keys` array inside `attribute_mapping` (artifact-keeper#7506), which failed the decode of every OIDC read, the list behind the data source included. The client now keeps only the string claim mappings, so the array causes no diff
+- `artifactkeeper_sso_oidc` keeps the boolean settings an admin set in `attribute_mapping` (`rp_initiated_logout`, `fetch_userinfo_groups`) and the env bootstrap's `env_owned_keys` when it updates the mapping. The provider replaces the whole mapping on update and only models the string claim mappings, so these were wiped before
+- `artifactkeeper_repository` destroy waits until the repository is really gone. Since 1.12.0 the delete answers with a background job that removes the row a moment later, so a signing key, project or other object the repository referenced could fail to delete right after it. The wait polls the job and stops once the row is gone (the object purge carries on), 10 minutes at most
+- Toggling `is_enabled` on `artifactkeeper_webhook`, or any in-place update of `artifactkeeper_curation_rule`, no longer plans a replacement when an optional computed attribute (`payload_template`, `event_schema_version`, `signing_mode`, `secret`, `scope`) is left unset
+- `artifactkeeper_lifecycle_policy` no longer sends `repository_ids` on update when the configuration leaves it unset. It sent the state's copy, which could attach a repository again that was detached in the same run. Unset, it now shows as known after apply on an update and is read back
+- A failed `rotation_trigger` rotation of `artifactkeeper_signing_key` keeps the previous trigger in state, so the next apply retries it
+
+### Security
+
+- Dependencies of the docs tool brought to current (`yuin/goldmark` 1.8.8, `goldmark/frontmatter` 0.3.0, `Masterminds/sprig` 3.3.0, `BurntSushi/toml` 1.6.0, `golang.org/x/exp` and friends), the provider's own tree was already current. Release builds use GoReleaser 2.20.7. The toolchain stays on go1.26.12, the latest 1.26 patch. `govulncheck ./...` and `govulncheck -test ./...` report nothing
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
@@ -596,7 +634,8 @@ First public release. Validated against Artifact Keeper 1.6.3.
 - 3 data sources: `repository`, `user`, `group`.
 - Import support on every resource.
 
-[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...HEAD
+[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.4...HEAD
+[1.13.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...v1.13.4
 [1.13.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.1...v1.13.3
 [1.13.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.4...v1.13.1
 [1.12.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.1...v1.12.4

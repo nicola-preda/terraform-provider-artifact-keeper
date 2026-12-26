@@ -62,7 +62,7 @@ func (r *apiTokenResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Creates an API token for the authenticated user (e.g. for peer-to-peer replication credentials). Tokens are immutable; any change forces a new token. The secret is returned only on creation.",
+		MarkdownDescription: "Creates an API token for the authenticated user (e.g. for peer-to-peer replication credentials). Tokens are immutable; any change forces a new token. The secret is returned only on creation. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with `username` and `password` mints unbound tokens.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -79,7 +79,7 @@ func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Computed:            true,
 				MarkdownDescription: "Token scopes (e.g. `[\"admin\"]` for peering, or `read:artifacts`/`write:artifacts`). Defaults to `[\"read:artifacts\"]`, an empty list is refused because the backend stores the default for it.",
 				Validators:          []validator.List{listvalidator.SizeAtLeast(1), listvalidator.ValueStringsAre(stringvalidator.OneOf(tokenScopes...))},
-				PlanModifiers:       []planmodifier.List{listplanmodifier.RequiresReplace(), listplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown(), listplanmodifier.RequiresReplace()},
 			},
 			"expires_in_days": schema.Int64Attribute{
 				Optional:            true,

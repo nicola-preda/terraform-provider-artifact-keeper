@@ -37,15 +37,17 @@ not need changes unless a **consumed** endpoint/field changed.
 
 | | |
 |---|---|
-| Validated against | **Artifact Keeper 1.13.3** (2026-12-22) |
-| Provider changes needed | `storage_backend` read back on the repository, the 1.13.3 OS release endpoint and token read-back now modelled |
-| Acceptance suite | run live against the `ghcr.io` 1.13.3 image (arm64) on 2026-12-23: acceptance 29/29, the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10, write-only round trips on 1.13.11 and plain secrets on 1.10.10. Against 1.13.1 on 2026-12-14: acceptance 26/26. Against 1.13.0 on 2026-12-13: acceptance 26/26, the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.9 |
+| Validated against | **Artifact Keeper 1.13.4** (2026-12-23) |
+| Provider changes needed | `artifactkeeper_sso_oidc` drops the non-string `env_owned_keys` from `attribute_mapping` (artifact-keeper#7506), token docs note the 1.13.4 parent binding, repository destroy waits for the delete job to drop the row |
+| Acceptance suite | run live against the `ghcr.io` 1.13.4 image (arm64) on 2026-12-26: acceptance 36/36 (webhook secret rotation, a real MCP catalog seed and pin, proof verification refusal), the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.13 and 1.10.10, write-only round trips on 1.13.13 and plain secrets on 1.10.10, an env-bootstrapped OIDC provider imports with no `attribute_mapping` diff and a repository destroys before the signing key and project it referenced. Against 1.13.3 on 2026-12-23: acceptance 29/29, the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.11 and 1.10.10, write-only round trips on 1.13.11 and plain secrets on 1.10.10. Against 1.13.1 on 2026-12-14: acceptance 26/26. Against 1.13.0 on 2026-12-13: acceptance 26/26, the production-shaped config (89 resources), the extras and both empty-list configs apply, re-plan empty and destroy on OpenTofu 1.13.9 |
 
 1.13.0 (185 commits over 1.12.4) moved or removed no route the provider calls. The documented route table gains eleven routes, the only configuration one is `GET/PUT /repositories/{key}/upstream-limits` (#6400, `max_object_bytes` and `bytes_per_day` of a Remote, a `PUT` replaces both), now `artifactkeeper_repository_upstream_limits`. The rest are runtime: build deletion (`DELETE /builds/{id}`, `POST /builds/delete`), conda warm-from-lockfile jobs (`/conda/{key}/warm`), the conda alias map reload and the vulnerability DB status read. Three settable fields arrived on existing objects, all modelled: `composer_upstream_search` (#6332) and `generic_forwarded_query_params` (#6563) on the repository, and `build_retention_days` / `build_retention_keep_last` on `/admin/settings`. The backend answers `generic_forwarded_query_params` sorted, so the attribute is a set. The struct diff's removals are retypes to `Option` (health score and grade, now nullable for unrated artifacts) and `QuarantineState` renamed `QuarantineStatus`, neither read by the provider. Web has no 1.13 tag (web 1.12.2 pairs with backend 1.12.7), web `main` only adds the build retention settings.
 
 1.13.1 (9 commits over 1.13.0) is dependency CVE fixes and bug fixes: no route, migration or request field changes, nothing for the provider.
 
 1.13.2 and 1.13.3 (72 commits over 1.13.1) are security and bug fixes. One configuration route arrived, `GET/PUT /repositories/{key}/security/os-release` (GHSA-x3mh-8r9w-7f29), now `artifactkeeper_repository_os_release`, and the token listings return `repo_selector` and `repository_ids` (#7117), now read back on `artifactkeeper_api_token` and `artifactkeeper_user_api_token`. The service account token listing has returned both since 1.10, now read back on `artifactkeeper_service_account_token` too. The struct diff's other route removals are handlers that turned `pub(crate)`, which `drift.py` does not match, the routes are unchanged. REST routes now hold a credential to its scope and repository restriction (GHSA-gj2p-hv3v-g2cr), so the provider needs an unrestricted admin token. Since 1.11.0 the repository read returns `storage_backend` (#3917), which the provider now reads back.
+
+1.13.4 (4 commits over 1.13.3, the 24 advisory fixes of #7452) keeps the route table and every request and response struct the provider uses. Behaviour that reaches the provider: a token minted through an API token expires no later than it and is revoked with it (GHSA-756c-4f93-5cmr, migration 488), so tokens the provider mints with its own API token go when that token goes and the next plan recreates them, a provider that signs in with a password mints unbound ones. Remote instances need a session or an unrestricted `*` / `admin` token (GHSA-5xp5-jrw2-8334). A management request body over 1 MiB answers 413 (`CONTROL_BODY_LIMIT_BYTES`), plugin install keeps its own limit. An OIDC provider bootstrapped from `OIDC_*` env vars returns an `env_owned_keys` array inside `attribute_mapping` (artifact-keeper#7506, also on 1.13.3), which the provider now drops on read. A repository delete has answered 202 with a job since 1.12.0 (`GET /repository-deletions/{id}`), the key stops resolving at once but the row goes a moment later, so the repository resource now waits until the job is past `delete_rows`.
 
 1.12.4 (64 commits over 1.12.2) keeps the documented route table identical, 583 routes at both tags. The only request field added is `CreateUserApiTokenRequest.repo_selector` (#5643), so `artifactkeeper_user_api_token.repo_selector` works from 1.12.4 on and older backends refuse it (the struct is `deny_unknown_fields`). Two behaviours changed with no schema change: an unknown `/api/v1` path answers a plain 404 `Not found` instead of falling through to the format routes (#5656), and a repository create or update that sets `versioning_enabled` on a format it does nothing for answers with a `Warning: 299` header (#6063). `release/1.12.x` holds 8 unreleased fixes past 1.12.4 (proxy retries, npm attestation URLs, conda upload timeouts, Hugging Face revalidation, scanner lockfiles, a permissions query), none of them API shape.
 
@@ -166,8 +168,8 @@ backend bump with the procedure below.
 
 The provider version matches the Artifact Keeper version it's validated against: tag
 `vX.Y.Z` means validated against Artifact Keeper X.Y.Z and equals `ValidatedUpstreamVersion`
-(`internal/provider/provider.go`). This release is `v1.13.3`, validated against AK 1.13.3;
-consumers pin `~> 1.13.3`. The patch digit is the provider's own and may run ahead of AK, as
+(`internal/provider/provider.go`). This release is `v1.13.4`, validated against AK 1.13.4;
+consumers pin `~> 1.13.4`. The patch digit is the provider's own and may run ahead of AK, as
 it did at `v1.8.2`; note it in the changelog when it happens.
 
 Cutting a release:
@@ -214,7 +216,7 @@ Rust names (provider Go names differ where noted).
 | `peer` | `POST /peers`, `GET/DELETE /peers/{id}` (no update) | `handlers/peers.rs` | `PeerInstanceResponse`, `RegisterPeerRequest` |
 | `migration_source` | `POST /migrations/connections`, `GET/DELETE …/{id}` | `handlers/migration.rs` | `ConnectionResponse`, `CreateConnectionRequest`, `ConnectionCredentials` |
 | `migration_job` | `POST /migrations`, `GET/DELETE …/{id}` (creates a pending job only; start/pause/cancel are imperative, not modeled) | `handlers/migration.rs` | `MigrationJobResponse`, `CreateMigrationRequest`, `MigrationConfig` |
-| `plugin` | `POST /plugins/install/git`, `GET/DELETE …/{id}`, `POST …/{id}/enable`\|`disable`\|`config` (git installs only; zip/local/reload not modelled) | `handlers/plugins.rs` | `PluginResponse`, `InstallFromGitRequest`, `PluginInstallResponse`, `UpdatePluginConfigRequest` |
+| `plugin` | `POST /plugins/install/git`, `POST /plugins/install/zip` (multipart field `file`), `GET/DELETE …/{id}`, `POST …/{id}/enable`\|`disable`\|`config` (local installs and reload not modelled, the backend refuses to reload a zip plugin and the runtime never reads the stored config, so a config change needs no reload) | `handlers/plugins.rs` | `PluginResponse`, `InstallFromGitRequest`, `PluginInstallResponse`, `UpdatePluginConfigRequest` |
 | `repository_security` | `GET/PUT /repositories/{key}/security` (per-repo scan config; upsert, no delete) | `handlers/security.rs`, `services/scan_config_service.rs` | `RepoSecurityResponse`/`ScanConfigResponse`, `UpsertScanConfigRequest` |
 | `repository_cache_ttl` | `GET/PUT /repositories/{key}/cache-ttl` | `handlers/repositories.rs` | `CacheTtlResponse`, `SetCacheTtlRequest` |
 | `repository_npm_scope_policy` | `GET/PUT /repositories/{key}/npm-scope-policy` | `handlers/repositories.rs` | `NpmScopePolicyResponse`, `SetNpmScopePolicyRequest` |
@@ -416,7 +418,7 @@ For a big jump, fan the per-row diffs out across parallel workers.
 
 ## Capability gaps (backend offers, provider doesn't model)
 
-Not bugs; scope decisions. Current as of the 1.13.3 pass (**65 resources + 4 data sources**).
+Not bugs; scope decisions. Current as of the 1.13.4 pass (**69 resources + 15 data sources**).
 The backend has ~90 handler modules; most are package wire protocols or imperative
 actions that aren't IaC. Every whole-object endpoint is modelled, the per-repository
 sub-config endpoints have `repository_*` resources (`repository_security`,
@@ -498,6 +500,8 @@ settable is unaccounted for.
 One false positive to know about when redoing this: the extractor reads Rust field names, so
 `InstallFromGitRequest.git_ref` looks missing when the provider does send it — the field is
 `#[serde(rename = "ref")]`. Check the serde attribute before believing a hit.
+
+**Closed in v1.13.4:** webhook secret rotation (server-generated secrets only, `rotate-secret` takes no body), signing key rotate and revoke, MCP catalog pins, namespace proof verification, zip plugin installs, per-member virtual repository and lifecycle assignment resources, and the reference and public-key data sources. The 1.13.4 route inventory (`backend/src/api/route_inventory.txt`, identical to 1.13.3) has 327 write routes under `/api/v1`. The ones the client does not call are runtime actions, data plane, auth flows, toggles and whole-set variants covered by another write, plus these configuration areas: name-level MCP catalog decisions and bulk decisions (review queue on catalog row ids), `POST /admin/config/import` (competes with Terraform), `POST /plugins/install/local` (a path on the server's disk) and plugin `reload` (refused for zip and local installs). Security reviewer grants and package exceptions wait for backend PRs not in 1.13.4, SMTP, rate limits, storage backends and Dependency-Track stay env-only. Web `main` (`6e0dfbd`) has no admin page past these
 
 **Closed in v1.11.0:** `runtime_settings`, `system_banner`, `repository_upstream_filter`,
 `repository_allowlist`; lifecycle `applies_to_all`/`repository_ids`/`composite`; repository
@@ -607,7 +611,7 @@ edit those and run `go generate ./...`; don't hand-edit `docs/`.
 
 ## Acceptance tests
 
-`docker-compose.test.yml` boots a minimal 1.13.3 backend (Postgres + OpenSearch + the
+`docker-compose.test.yml` boots a minimal 1.13.4 backend (Postgres + OpenSearch + the
 pinned backend image; `ADMIN_PASSWORD=admin`, `JWT_SECRET` must be ≥32 chars). Run:
 
 ```sh
@@ -665,7 +669,9 @@ actually *running* a migration (start / test-connection) sit outside it; they ne
 systems (a reachable peer, an IdP, an installable WASM plugin git repo, a live source
 registry) to exercise. `plugin` is source-verified against 1.8.0 (every endpoint, field, and
 the `active` status string checked against `handlers/plugins.rs`) plus unit-tested, but has
-not had a live end-to-end apply; `peer_instance_label` is source-verified the same way
+not had a live end-to-end apply. `TestAccPluginZip` (1.13.4) proves the zip upload reaches the
+server's package validation, a real install needs a WASM component built against the server's
+WIT (the example plugin's released zips predate it and are refused); `peer_instance_label` is source-verified the same way
 against `handlers/peer_instance_labels.rs`.
 
 ## Client behavior

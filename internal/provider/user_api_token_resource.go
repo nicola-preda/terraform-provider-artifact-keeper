@@ -55,7 +55,7 @@ func (r *userApiTokenResource) Metadata(_ context.Context, req resource.Metadata
 
 func (r *userApiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Mints an API token for a specific user (`POST /users/{id}/tokens`), which an admin can do on someone else's behalf. Use `artifactkeeper_api_token` for the credential the provider itself authenticates with, and `artifactkeeper_service_account_token` for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation.",
+		MarkdownDescription: "Mints an API token for a specific user (`POST /users/{id}/tokens`), which an admin can do on someone else's behalf. Use `artifactkeeper_api_token` for the credential the provider itself authenticates with, and `artifactkeeper_service_account_token` for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with `username` and `password` mints unbound tokens.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,

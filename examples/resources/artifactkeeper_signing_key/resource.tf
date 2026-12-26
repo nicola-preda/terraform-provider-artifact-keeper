@@ -20,5 +20,21 @@ resource "artifactkeeper_signing_key" "global" {
   algorithm = "rsa2048"
 }
 
-# Signing keys are immutable; any change forces a new key. Import by key ID:
+# Rotate in place by changing rotation_trigger. The successor takes over the
+# repository's signing config, the old gpg key keeps co-signing for the overlap
+# window and is deleted with the resource
+resource "artifactkeeper_signing_key" "rpm" {
+  repository_id    = artifactkeeper_repository.rpm_local.id
+  name             = "rpm metadata key"
+  key_type         = "gpg"
+  rotation_trigger = { generation = "2027-01" }
+}
+
+# revoked = true stops a compromised key at once, it cannot be undone
+resource "artifactkeeper_signing_key" "retired" {
+  name    = "retired key"
+  revoked = true
+}
+
+# Any change other than rotation_trigger or revoked forces a new key. Import by key ID:
 #   terraform import artifactkeeper_signing_key.docker_local <key-uuid>

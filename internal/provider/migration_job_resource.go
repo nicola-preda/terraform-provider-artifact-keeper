@@ -87,7 +87,7 @@ func (r *migrationJobResource) Schema(_ context.Context, _ resource.SchemaReques
 				Computed:            true,
 				MarkdownDescription: "Job type: `full`, `incremental`, or `assessment`. Defaults to `full`.",
 				Validators:          []validator.String{stringvalidator.OneOf("full", "incremental", "assessment")},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"include_repos": schema.ListAttribute{
 				ElementType:         types.StringType,

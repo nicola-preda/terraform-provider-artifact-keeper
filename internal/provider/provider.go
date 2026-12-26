@@ -22,7 +22,7 @@ var _ provider.Provider = (*artifactKeeperProvider)(nil)
 // been verified against. Release tags mirror the upstream MAJOR.MINOR line, with
 // PATCH as the provider's own fix counter; so this constant, not the tag, is the
 // precise record. Bump it in the same commit that re-validates against a release.
-const ValidatedUpstreamVersion = "1.13.3"
+const ValidatedUpstreamVersion = "1.13.4"
 
 type artifactKeeperProvider struct {
 	// version is set at build time and surfaced via Metadata.
@@ -61,7 +61,7 @@ func (p *artifactKeeperProvider) Schema(_ context.Context, _ provider.SchemaRequ
 			"token": schema.StringAttribute{
 				Optional:            true,
 				Sensitive:           true,
-				MarkdownDescription: "API token (Bearer) used to authenticate. Takes precedence over `username`/`password`. May also be set via `ARTIFACT_KEEPER_TOKEN`.",
+				MarkdownDescription: "API token (Bearer) used to authenticate. Takes precedence over `username`/`password`. Use an unrestricted admin token: an admin user's token with the `*` or `admin` scope and no repository restriction (`repo_selector`, `repository_ids`). Artifact Keeper holds a token to its scopes and repositories on every route, so a restricted token is refused admin calls such as group management or webhook secret rotation. May also be set via `ARTIFACT_KEEPER_TOKEN`.",
 			},
 			"username": schema.StringAttribute{
 				Optional:            true,
@@ -215,7 +215,11 @@ func (p *artifactKeeperProvider) Resources(_ context.Context) []func() resource.
 		NewRepositoryUpstreamLimitsResource,
 		NewRepositoryOsReleaseResource,
 		NewMcpNamespaceProofResource,
+		NewMcpNamespaceProofVerificationResource,
+		NewRepositoryMcpPinResource,
 		NewSsoOidcGroupResource,
+		NewRepositoryVirtualMemberResource,
+		NewLifecyclePolicyAssignmentResource,
 	}
 }
 
@@ -225,6 +229,17 @@ func (p *artifactKeeperProvider) DataSources(_ context.Context) []func() datasou
 		NewUserDataSource,
 		NewGroupDataSource,
 		NewProjectDataSource,
+		NewServiceAccountDataSource,
+		NewPeerDataSource,
+		NewSsoOidcDataSource,
+		NewSsoLdapDataSource,
+		NewSsoSamlDataSource,
+		NewSystemConfigDataSource,
+		NewStorageBackendsDataSource,
+		NewWebhookJwksDataSource,
+		NewConfigExportDataSource,
+		NewSigningKeyPublicDataSource,
+		NewRepositorySigningPublicKeyDataSource,
 	}
 }
 

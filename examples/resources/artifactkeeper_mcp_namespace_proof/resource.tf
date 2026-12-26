@@ -4,7 +4,8 @@ resource "artifactkeeper_mcp_namespace_proof" "acme" {
   method    = "dns"
 }
 
-# Publish the challenge with any DNS provider, then verify from the web UI.
+# Publish the challenge with any DNS provider, then verify it with
+# artifactkeeper_mcp_namespace_proof_verification
 output "acme_mcp_challenge" {
   value = artifactkeeper_mcp_namespace_proof.acme.challenge
 }

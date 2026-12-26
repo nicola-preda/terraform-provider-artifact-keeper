@@ -123,7 +123,7 @@ func (r *curationRuleResource) Schema(_ context.Context, _ resource.SchemaReques
 				Computed:            true,
 				MarkdownDescription: "Rule scope: `repository` (default; requires `staging_repo_id`) or `global` (instance-wide baseline; `staging_repo_id` must be omitted). Immutable, changing it forces a new rule.",
 				Validators:          []validator.String{stringvalidator.OneOf("repository", "global")},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"created_by": schema.StringAttribute{
 				Computed:            true,

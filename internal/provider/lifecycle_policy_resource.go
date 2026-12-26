@@ -13,7 +13,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -81,9 +80,10 @@ func (r *lifecyclePolicyResource) Schema(_ context.Context, _ resource.SchemaReq
 				ElementType:         types.StringType,
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "UUIDs of the repositories this policy is assigned to (Artifact Keeper 1.11.0). Cannot be combined with `applies_to_all`. With neither set the policy is dormant.",
+				MarkdownDescription: "UUIDs of the repositories this policy is assigned to (Artifact Keeper 1.11.0). Cannot be combined with `applies_to_all`. With neither set the policy is dormant. Authoritative when set, leave it unset to assign repositories with `artifactkeeper_lifecycle_policy_assignment` instead, it then reports the current assignments.",
 				Validators:          []validator.Set{setvalidator.ConflictsWith(path.MatchRoot("applies_to_all"))},
-				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
+				// No UseStateForUnknown: unset, an update reads the assignments back
+				// rather than promising the state's copy
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
@@ -280,7 +280,11 @@ func (r *lifecyclePolicyResource) Update(ctx context.Context, req resource.Updat
 	}
 	updateReq.AppliesToAll = optionalBool(plan.AppliesToAll)
 	// A singular repository_id is immutable and owns the assignment itself.
-	if plan.RepositoryID.IsNull() && !plan.RepositoryIDs.IsNull() && !plan.RepositoryIDs.IsUnknown() {
+	// Unset in the configuration, repository_ids is left to
+	// artifactkeeper_lifecycle_policy_assignment, so the state's copy is not sent
+	var cfgRepoIDs types.Set
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("repository_ids"), &cfgRepoIDs)...)
+	if plan.RepositoryID.IsNull() && !cfgRepoIDs.IsNull() && !plan.RepositoryIDs.IsNull() && !plan.RepositoryIDs.IsUnknown() {
 		repoIDs, d := setToStringSlice(ctx, plan.RepositoryIDs)
 		resp.Diagnostics.Append(d...)
 		if repoIDs == nil {

@@ -2,7 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
+	"net/http"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -23,6 +26,7 @@ var (
 	_ resource.Resource                = (*webhookResource)(nil)
 	_ resource.ResourceWithConfigure   = (*webhookResource)(nil)
 	_ resource.ResourceWithImportState = (*webhookResource)(nil)
+	_ resource.ResourceWithModifyPlan  = (*webhookResource)(nil)
 )
 
 func NewWebhookResource() resource.Resource { return &webhookResource{} }
@@ -39,6 +43,7 @@ type webhookResourceModel struct {
 	Secret               types.String `tfsdk:"secret"`
 	SecretWo             types.String `tfsdk:"secret_wo"`
 	SecretWoVersion      types.Int64  `tfsdk:"secret_wo_version"`
+	SecretRotation       types.Map    `tfsdk:"secret_rotation_trigger"`
 	RepositoryID         types.String `tfsdk:"repository_id"`
 	Headers              types.Map    `tfsdk:"headers"`
 	PayloadTemplate      types.String `tfsdk:"payload_template"`
@@ -58,7 +63,7 @@ func (r *webhookResource) Metadata(_ context.Context, req resource.MetadataReque
 func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	secretWo, secretWoVersion := writeOnlySecret("secret", true)
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "An outbound webhook. There's no update for the definition, so changing anything other than `is_enabled` forces a new webhook; `is_enabled` toggles in place. Admin-only.",
+		MarkdownDescription: "An outbound webhook. There's no update for the definition, so changing anything other than `is_enabled` or `secret_rotation_trigger` forces a new webhook. `is_enabled` toggles in place and `secret_rotation_trigger` rotates a server-generated secret in place. Admin-only.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -85,11 +90,17 @@ func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Optional:            true,
 				Computed:            true,
 				Sensitive:           true,
-				MarkdownDescription: "Signing secret used to HMAC delivery bodies. If omitted, the server generates one and it is captured into state here (the API returns it only once, in the raw create response, and never again). Not returned by the API on read; preserved from state. Changing this forces a new webhook. Conflicts with `secret_wo`, which keeps a caller-supplied secret out of state.",
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				MarkdownDescription: "Signing secret used to HMAC delivery bodies. If omitted, the server generates one and it is captured into state here (the API returns it only once, in the raw create response, and never again). Not returned by the API on read; preserved from state. Changing this forces a new webhook, removing it from the configuration keeps the secret in force. Conflicts with `secret_wo`, which keeps a caller-supplied secret out of state.",
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplaceIfConfigured()},
 			},
 			"secret_wo":         secretWo,
 			"secret_wo_version": secretWoVersion,
+			"secret_rotation_trigger": schema.MapAttribute{
+				ElementType:         types.StringType,
+				Optional:            true,
+				MarkdownDescription: "Arbitrary values that rotate a server-generated signing secret when they change, like `keepers` on the `random` resources. Artifact Keeper generates the new secret (`POST /webhooks/{id}/rotate-secret`), returns it once and the provider stores it in `secret`. The webhook keeps its id and deliveries, and the previous secret is still accepted for 24 hours so receivers can switch over. A second rotation inside those 24 hours is refused with `409 rotation_already_in_progress`, the apply fails and the next apply after the window retries. Needs `AK_WEBHOOK_SECRET_KEY` on the server. Setting it on create rotates nothing. Conflicts with `secret` and `secret_wo`, a caller-chosen secret cannot be rotated in place.",
+				Validators:          []validator.Map{mapvalidator.ConflictsWith(path.MatchRoot("secret"), path.MatchRoot("secret_wo"))},
+			},
 			"repository_id": schema.StringAttribute{
 				Optional:            true,
 				MarkdownDescription: "UUID of the repository this webhook is scoped to. Omit for a global webhook. Changing this forces a new webhook.",
@@ -107,21 +118,21 @@ func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Computed:            true,
 				MarkdownDescription: "Payload layout for the target platform. Defaults to `generic`. Changing this forces a new webhook.",
 				Validators:          []validator.String{stringvalidator.OneOf("generic", "slack", "microsoft_teams", "discord", "mattermost")},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"event_schema_version": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
 				MarkdownDescription: "Pinned event payload version. Defaults to `2026-04-01`. Changing this forces a new webhook.",
 				Validators:          []validator.String{stringvalidator.OneOf("2026-04-01")},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"signing_mode": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
 				MarkdownDescription: "How deliveries are signed (Artifact Keeper 1.11.0): `hmac` (default, with `secret`), `asymmetric` (the instance Ed25519 key, verifiable against `GET /api/v1/webhooks/jwks`), or `both`. The asymmetric modes need `AK_WEBHOOK_SECRET_KEY` on the server. Changing this forces a new webhook.",
 				Validators:          []validator.String{stringvalidator.OneOf("hmac", "asymmetric", "both")},
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"is_enabled": schema.BoolAttribute{
 				Optional:            true,
@@ -151,6 +162,20 @@ func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 
 func (r *webhookResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.client = configureClient(req.ProviderData, &resp.Diagnostics)
+}
+
+// ModifyPlan plans the secret as unknown when the rotation trigger changes
+func (r *webhookResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	var plan, state webhookResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() || !rotationRequested(state.SecretRotation, plan.SecretRotation) {
+		return
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("secret"), types.StringUnknown())...)
 }
 
 func (r *webhookResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -222,6 +247,7 @@ func (r *webhookResource) Create(ctx context.Context, req resource.CreateRequest
 	resp.Diagnostics.Append(d...)
 	state.keepEmpty(plan)
 	state.SecretWoVersion = plan.SecretWoVersion
+	state.SecretRotation = plan.SecretRotation
 	// The API never returns the secret on read. Preserve the configured secret,
 	// or capture the server-generated one (returned only once, on create).
 	// The create response echoes a caller-supplied secret too, so keep secret_wo out of state
@@ -262,16 +288,38 @@ func (r *webhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 	refreshed.keepEmpty(state)
 	refreshed.Secret = state.Secret // not returned by the API; preserved from config
 	refreshed.SecretWoVersion = state.SecretWoVersion
+	refreshed.SecretRotation = state.SecretRotation
 	resp.Diagnostics.Append(resp.State.Set(ctx, refreshed)...)
 }
 
-// Update only ever reconciles is_enabled: every other attribute forces
-// replacement, so Terraform never routes their changes through here.
+// Update reconciles is_enabled and rotates the secret, every other attribute
+// forces replacement
 func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan webhookResourceModel
+	var plan, prior webhookResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	secret := plan.Secret
+	if secret.IsUnknown() {
+		secret = prior.Secret
+	}
+	if rotationRequested(prior.SecretRotation, plan.SecretRotation) {
+		rotated, err := r.client.RotateWebhookSecret(ctx, plan.ID.ValueString())
+		if err != nil {
+			detail := err.Error()
+			var ae *client.APIError
+			if errors.As(err, &ae) && ae.StatusCode == http.StatusConflict {
+				detail = "Artifact Keeper accepts one rotation per 24 hours, the previous secret's overlap window is still open. Apply again once it has passed.\n\n" + detail
+			}
+			resp.Diagnostics.AddError("Error rotating webhook secret", detail)
+			// Keep the prior trigger and secret, so the next apply retries
+			resp.Diagnostics.Append(resp.State.Set(ctx, prior)...)
+			return
+		}
+		secret = types.StringValue(rotated.Secret)
 	}
 
 	if !plan.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
@@ -292,8 +340,9 @@ func (r *webhookResource) Update(ctx context.Context, req resource.UpdateRequest
 	state, d := webhookToModel(ctx, wh)
 	resp.Diagnostics.Append(d...)
 	state.keepEmpty(plan)
-	state.Secret = plan.Secret // not returned by the API; preserved from config
+	state.Secret = secret
 	state.SecretWoVersion = plan.SecretWoVersion
+	state.SecretRotation = plan.SecretRotation
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 
@@ -347,6 +396,7 @@ func webhookToModel(ctx context.Context, wh *client.Webhook) (webhookResourceMod
 		SecretRotationActive: types.BoolValue(wh.SecretRotationActive),
 		LastTriggeredAt:      stringPointerValue(wh.LastTriggeredAt),
 		CreatedAt:            types.StringValue(wh.CreatedAt),
+		SecretRotation:       types.MapNull(types.StringType),
 	}, diags
 }
 

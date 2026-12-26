@@ -85,3 +85,18 @@ func (c *Client) UpdateLifecyclePolicy(ctx context.Context, id string, req Updat
 func (c *Client) DeleteLifecyclePolicy(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/admin/lifecycle/"+url.PathEscape(id), nil, nil)
 }
+
+// AttachLifecyclePolicyRepository assigns one repository to a policy, keeping
+// the other assignments. Idempotent
+func (c *Client) AttachLifecyclePolicyRepository(ctx context.Context, policyID, repositoryID string) (*LifecyclePolicy, error) {
+	var out LifecyclePolicy
+	if err := c.do(ctx, http.MethodPut, "/admin/lifecycle/"+url.PathEscape(policyID)+"/repositories/"+url.PathEscape(repositoryID), nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DetachLifecyclePolicyRepository removes one repository assignment. Idempotent
+func (c *Client) DetachLifecyclePolicyRepository(ctx context.Context, policyID, repositoryID string) error {
+	return c.do(ctx, http.MethodDelete, "/admin/lifecycle/"+url.PathEscape(policyID)+"/repositories/"+url.PathEscape(repositoryID), nil, nil)
+}

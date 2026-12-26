@@ -7,35 +7,37 @@ can change in the UI, is a Terraform resource.
 Attribute names match the API's JSON fields one-to-one (`repo_type`, `is_public`, …), so
 there's nothing to translate in your head.
 
-Requires Terraform 1.5.7+ or OpenTofu. Tracks Artifact Keeper **1.13.3** (see
+Requires Terraform 1.5.7+ or OpenTofu. Tracks Artifact Keeper **1.13.4** (see
 [MAINTAINING.md](MAINTAINING.md) for the coverage map and per-release upgrade checks).
 
 ## What you can manage
 
-63 resources and 4 data sources. Each row is a job you'd otherwise do by clicking through
+69 resources and 15 data sources. Each row is a job you'd otherwise do by clicking through
 the admin UI; [`docs/`](docs/) has the full schema for every resource.
 
 | What you want to do | Resources |
 |---|---|
-| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership, MCP registry policy | `repository` |
+| Create hosted, proxy and virtual repositories, and set quotas, anonymous access, versioning, project ownership, MCP registry policy | `repository`, `repository_virtual_member` |
 | Tune a repository's proxy behaviour: cache TTL and size cap, cache-only mode, stale serving and upstream deletes, upstream credentials, egress proxy, path rewrites, npm scope limits, PyPI tracks | `repository_cache_ttl`, `repository_proxy_cache_cap`, `repository_upstream_mode`, `repository_stale_if_error_grace`, `repository_on_upstream_not_found`, `repository_upstream_auth`, `repository_egress_proxy`, `repository_routing_rules`, `repository_upstream_filter`, `repository_npm_scope_policy`, `repository_pypi_track` |
 | Gate what enters a repository: vulnerability scanning, age-based holds on fresh upstream releases, curation rules | `repository_security`, `repository_uncataloged_policy`, `age_gate`, `curation_rule`, `repository_allowlist` |
-| Expire and clean up artifacts on a schedule | `lifecycle_policy` |
+| Expire and clean up artifacts on a schedule | `lifecycle_policy`, `lifecycle_policy_assignment` |
 | Promote artifacts between staging and release repositories, with rules and quality bars | `promotion_rule`, `repository_release_target`, `quality_gate`, `security_policy`, `license_policy` |
-| Sign metadata and artifacts, and manage the signing keys | `signing_key`, `repository_signing_config` |
+| Sign metadata and artifacts, rotate and revoke the signing keys, hand their public keys to client keyrings | `signing_key`, `repository_signing_config`, `data.artifactkeeper_signing_key_public`, `data.artifactkeeper_repository_signing_public_key` |
 | Onboard teams: projects, groups, users, per-repository permissions | `project`, `project_membership`, `group`, `group_membership`, `user`, `user_role_assignment`, `permission` |
 | Issue credentials for CI: service accounts, scoped tokens, per-repo tokens, keyless OIDC from your CI provider | `service_account`, `service_account_token`, `api_token`, `user_api_token`, `repo_token`, `ci_oidc_provider`, `ci_oidc_identity_mapping` |
 | Wire up SSO against your IdP, require 2FA of local accounts, and bound how long a minted API token lives | `sso_oidc`, `sso_oidc_group`, `sso_saml`, `sso_ldap`, `totp_policy`, `token_policy` |
 | Replicate between instances and target peers by label | `peer`, `peer_repository_subscription`, `peer_instance_label`, `peer_network_profile`, `sync_policy`, `remote_instance` |
 | Import from a legacy registry (Nexus, Artifactory) | `migration_source`, `migration_job` |
-| Prove ownership of an MCP namespace's domain | `mcp_namespace_proof` |
-| Notify on events | `webhook`, `email_subscription` |
-| Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
+| Prove ownership of an MCP namespace's domain and verify it once the record is published | `mcp_namespace_proof`, `mcp_namespace_proof_verification` |
+| Approve pinned versions of MCP servers from a Remote MCP registry's catalog | `repository_mcp_pin` |
+| Notify on events, rotate a webhook's signing secret in place | `webhook`, `email_subscription` |
+| Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins installed from git or a zip | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
 | Announce maintenance windows in the UI and on API responses | `system_banner` |
-| Look up objects you don't manage here, by their natural key | `data.artifactkeeper_repository`, `data.artifactkeeper_project`, `data.artifactkeeper_user`, `data.artifactkeeper_group` |
+| Look up objects you don't manage here, by their natural key | `data.artifactkeeper_repository`, `data.artifactkeeper_project`, `data.artifactkeeper_user`, `data.artifactkeeper_group`, `data.artifactkeeper_service_account`, `data.artifactkeeper_peer`, `data.artifactkeeper_sso_oidc`, `data.artifactkeeper_sso_ldap`, `data.artifactkeeper_sso_saml` |
+| Read what the instance offers and export its configuration: feature flags, storage backends, the webhook signing keys, the config-as-code export | `data.artifactkeeper_system_config`, `data.artifactkeeper_storage_backends`, `data.artifactkeeper_webhook_jwks`, `data.artifactkeeper_config_export` |
 
 Deliberately **not** modelled, because they aren't declarative state: imperative actions
-(approvals, promotion and migration runs, quarantine release, plugin installs, cache
+(approvals, promotion and migration runs, quarantine release, plugin reloads, cache
 invalidation, storage GC, backup runs), read-only and monitoring endpoints, the package
 wire protocols themselves, and SMTP (env-configured upstream, with only a test endpoint).
 [MAINTAINING.md](MAINTAINING.md#capability-gaps-backend-offers-provider-doesnt-model) has
@@ -48,7 +50,7 @@ terraform {
   required_providers {
     artifactkeeper = {
       source  = "nicola-preda/artifact-keeper"
-      version = "~> 1.13.3"
+      version = "~> 1.13.4"
     }
   }
 }
@@ -72,6 +74,8 @@ resource "artifactkeeper_repository" "npm_proxy" {
 **Auth:** a bearer `token` (an Artifact Keeper API token), or `username` + `password`
 (traded for a token at `POST /api/v1/auth/login`). Any of these can come from the
 environment: `ARTIFACT_KEEPER_TOKEN`, `ARTIFACT_KEEPER_USERNAME`, `ARTIFACT_KEEPER_PASSWORD`.
+
+Use an unrestricted admin token: an admin user's token with the `*` or `admin` scope and no repository restriction (`repo_selector`, `repository_ids`). Artifact Keeper holds a token to its scopes and repositories on every route, so a restricted token is refused admin calls such as group management or webhook secret rotation.
 
 ## Gotchas
 
@@ -101,8 +105,8 @@ provider "artifactkeeper" {
 
 The provider version tracks the Artifact Keeper version it's validated against, and every
 release's acceptance suite is run against that exact backend image. The patch digit is the
-provider's own, so it can run ahead: `v1.13.3` is the current release and targets Artifact
-Keeper 1.13.3. Pin with `~> 1.13.3`.
+provider's own, so it can run ahead: `v1.13.4` is the current release and targets Artifact
+Keeper 1.13.4. Pin with `~> 1.13.4`.
 
 `1.8.0` and `1.8.1` were published and withdrawn; neither installs. See the changelog.
 
