@@ -1,0 +1,62 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_b8eab08a6eea4d 19,30-31
+README.md
+  s_7295de5a5caaa6::t_54fc202ef6f92f 20,23
+docs/resources/lifecycle_policy.md
+  s_7295de5a5caaa6::t_82c68014b0f5a9 57
+docs/resources/lifecycle_policy_assignment.md
+  s_7295de5a5caaa6::t_ef05d650939fd2 1-50
+docs/resources/repository.md
+  s_7295de5a5caaa6::t_5d230714335ce5 128
+docs/resources/repository_virtual_member.md
+  s_7295de5a5caaa6::t_cb8f4c16eed747 1-66
+examples/resources/artifactkeeper_lifecycle_policy_assignment/import.sh
+  s_7295de5a5caaa6::t_39b591e7e29cae 1-2
+examples/resources/artifactkeeper_lifecycle_policy_assignment/resource.tf
+  s_7295de5a5caaa6::t_bd60123ce2d060 1-11
+examples/resources/artifactkeeper_repository_virtual_member/import.sh
+  s_7295de5a5caaa6::t_84e3bb30da0440 1-2
+examples/resources/artifactkeeper_repository_virtual_member/resource.tf
+  s_7295de5a5caaa6::t_45ce261d4f1aab 1-22
+internal/client/lifecycle_policy.go
+  s_7295de5a5caaa6::t_3801b608b53f58 88-102
+internal/client/repository.go
+  s_7295de5a5caaa6::t_57ed1dc17d04fb 293
+internal/client/repository_virtual_member.go
+  s_7295de5a5caaa6::t_f32f4087e039fa 1-44
+internal/client/repository_virtual_member_test.go
+  s_7295de5a5caaa6::t_aaa785310205b0 1-61
+internal/provider/composable_memberships_acc_test.go
+  s_7295de5a5caaa6::t_8f384954f03ab3 1-133
+internal/provider/lifecycle_policy_assignment_resource.go
+  s_7295de5a5caaa6::t_424ecc6fe24ee8 1-139
+internal/provider/lifecycle_policy_resource.go
+  s_7295de5a5caaa6::t_ea135a21aa17fd 83,85-86,283-287
+internal/provider/lifecycle_policy_resource_test.go
+  s_7295de5a5caaa6::t_7e59b792e17f60 350,364-388
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_7c6fe3026677a6 219-220
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_dc896a4bfd794c 31-32
+internal/provider/repository_resource.go
+  s_7295de5a5caaa6::t_eccb17800b8a34 236
+internal/provider/repository_virtual_member_resource.go
+  s_7295de5a5caaa6::t_dc072dfa197378 1-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "00b94a6144dca41905aa2f6c284a22365137c7d1",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
