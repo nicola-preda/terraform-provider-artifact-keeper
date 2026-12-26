@@ -20,6 +20,7 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 ### Changed
 
 - Token resources document the 1.13.4 binding: a token minted through an API token expires no later than that token and is revoked with it, so revoking or replacing the provider's API token revokes the tokens it minted and the next plan recreates them. A provider that signs in with `username` and `password` mints unbound tokens
+- Provider docs: the `token` must be an unrestricted admin token, Artifact Keeper refuses admin calls through a token restricted by scope or repository
 
 ## [1.13.3] - 2026-12-23
 
