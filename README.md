@@ -12,7 +12,7 @@ Requires Terraform 1.5.7+ or OpenTofu. Tracks Artifact Keeper **1.13.4** (see
 
 ## What you can manage
 
-63 resources and 4 data sources. Each row is a job you'd otherwise do by clicking through
+69 resources and 15 data sources. Each row is a job you'd otherwise do by clicking through
 the admin UI; [`docs/`](docs/) has the full schema for every resource.
 
 | What you want to do | Resources |
@@ -28,8 +28,9 @@ the admin UI; [`docs/`](docs/) has the full schema for every resource.
 | Wire up SSO against your IdP, require 2FA of local accounts, and bound how long a minted API token lives | `sso_oidc`, `sso_oidc_group`, `sso_saml`, `sso_ldap`, `totp_policy`, `token_policy` |
 | Replicate between instances and target peers by label | `peer`, `peer_repository_subscription`, `peer_instance_label`, `peer_network_profile`, `sync_policy`, `remote_instance` |
 | Import from a legacy registry (Nexus, Artifactory) | `migration_source`, `migration_job` |
-| Prove ownership of an MCP namespace's domain | `mcp_namespace_proof` |
-| Notify on events | `webhook`, `email_subscription` |
+| Prove ownership of an MCP namespace's domain and verify it once the record is published | `mcp_namespace_proof`, `mcp_namespace_proof_verification` |
+| Approve pinned versions of MCP servers from a Remote MCP registry's catalog | `repository_mcp_pin` |
+| Notify on events, rotate a webhook's signing secret in place | `webhook`, `email_subscription` |
 | Set instance-wide behaviour: retention, upload limits, anonymous downloads, telemetry, which package formats are enabled, plugins installed from git or a zip | `system_settings`, `runtime_settings`, `telemetry_settings`, `format_handler`, `plugin` |
 | Announce maintenance windows in the UI and on API responses | `system_banner` |
 | Look up objects you don't manage here, by their natural key | `data.artifactkeeper_repository`, `data.artifactkeeper_project`, `data.artifactkeeper_user`, `data.artifactkeeper_group`, `data.artifactkeeper_service_account`, `data.artifactkeeper_peer`, `data.artifactkeeper_sso_oidc`, `data.artifactkeeper_sso_ldap`, `data.artifactkeeper_sso_saml` |

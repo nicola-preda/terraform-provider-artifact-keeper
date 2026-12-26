@@ -418,7 +418,7 @@ For a big jump, fan the per-row diffs out across parallel workers.
 
 ## Capability gaps (backend offers, provider doesn't model)
 
-Not bugs; scope decisions. Current as of the 1.13.4 pass (**65 resources + 4 data sources**).
+Not bugs; scope decisions. Current as of the 1.13.4 pass (**69 resources + 15 data sources**).
 The backend has ~90 handler modules; most are package wire protocols or imperative
 actions that aren't IaC. Every whole-object endpoint is modelled, the per-repository
 sub-config endpoints have `repository_*` resources (`repository_security`,
@@ -500,6 +500,8 @@ settable is unaccounted for.
 One false positive to know about when redoing this: the extractor reads Rust field names, so
 `InstallFromGitRequest.git_ref` looks missing when the provider does send it — the field is
 `#[serde(rename = "ref")]`. Check the serde attribute before believing a hit.
+
+**Closed in v1.13.4:** webhook secret rotation (server-generated secrets only, `rotate-secret` takes no body), signing key rotate and revoke, MCP catalog pins, namespace proof verification, zip plugin installs, per-member virtual repository and lifecycle assignment resources, and the reference and public-key data sources. The 1.13.4 route inventory (`backend/src/api/route_inventory.txt`, identical to 1.13.3) has 327 write routes under `/api/v1`. The ones the client does not call are runtime actions, data plane, auth flows, toggles and whole-set variants covered by another write, plus these configuration areas: name-level MCP catalog decisions and bulk decisions (review queue on catalog row ids), `POST /admin/config/import` (competes with Terraform), `POST /plugins/install/local` (a path on the server's disk) and plugin `reload` (refused for zip and local installs). Security reviewer grants and package exceptions wait for backend PRs not in 1.13.4, SMTP, rate limits, storage backends and Dependency-Track stay env-only. Web `main` (`6e0dfbd`) has no admin page past these
 
 **Closed in v1.11.0:** `runtime_settings`, `system_banner`, `repository_upstream_filter`,
 `repository_allowlist`; lifecycle `applies_to_all`/`repository_ids`/`composite`; repository
