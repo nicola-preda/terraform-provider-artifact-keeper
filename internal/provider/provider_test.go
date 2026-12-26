@@ -31,8 +31,8 @@ func TestProviderSchema(t *testing.T) {
 	if got := len(resp.ResourceSchemas); got != 65 {
 		t.Errorf("resource schemas: want 65, got %d", got)
 	}
-	if got := len(resp.DataSourceSchemas); got != 4 {
-		t.Errorf("data source schemas: want 4, got %d", got)
+	if got := len(resp.DataSourceSchemas); got != 13 {
+		t.Errorf("data source schemas: want 13, got %d", got)
 	}
 }
 

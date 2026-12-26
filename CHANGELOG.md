@@ -22,6 +22,11 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 - Token resources document the 1.13.4 binding: a token minted through an API token expires no later than that token and is revoked with it, so revoking or replacing the provider's API token revokes the tokens it minted and the next plan recreates them. A provider that signs in with `username` and `password` mints unbound tokens
 - Provider docs: the `token` must be an unrestricted admin token, Artifact Keeper refuses admin calls through a token restricted by scope or repository
 
+### Added
+
+- Data sources to reference objects managed elsewhere: **`data.artifactkeeper_service_account`** (by the name it was created with), **`data.artifactkeeper_peer`**, **`data.artifactkeeper_sso_oidc`**, **`data.artifactkeeper_sso_ldap`** and **`data.artifactkeeper_sso_saml`** (by name). Secrets are never read
+- Instance data sources: **`data.artifactkeeper_system_config`** (upload limit, storage backend, sign-in methods, scanners, plus the whole document as JSON) and **`data.artifactkeeper_storage_backends`**, to check what an instance offers at plan time, **`data.artifactkeeper_webhook_jwks`** for receivers that verify asymmetric webhook signatures, and **`data.artifactkeeper_config_export`**, the config-as-code export as a read-only snapshot for drift reviews
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
