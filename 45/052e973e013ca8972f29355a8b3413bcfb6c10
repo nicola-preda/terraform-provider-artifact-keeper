@@ -1,0 +1,50 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_73ff1647fcb797 32-34
+README.md
+  s_7295de5a5caaa6::t_9152e70e85ed80 25
+docs/data-sources/repository_signing_public_key.md
+  s_7295de5a5caaa6::t_599ac5b14e4d75 1-38
+docs/data-sources/signing_key_public.md
+  s_7295de5a5caaa6::t_b893669296c987 1-36
+docs/resources/signing_key.md
+  s_7295de5a5caaa6::t_52d8e4903e936f 6,11,38-54,63,70-71,84
+examples/data-sources/artifactkeeper_repository_signing_public_key/data-source.tf
+  s_7295de5a5caaa6::t_cfba93785381ae 1-10
+examples/data-sources/artifactkeeper_signing_key_public/data-source.tf
+  s_7295de5a5caaa6::t_d6a6549f7ce28c 1-9
+examples/resources/artifactkeeper_signing_key/resource.tf
+  s_7295de5a5caaa6::t_4c3c73853d347c 23-39
+internal/client/client.go
+  s_7295de5a5caaa6::t_2c54e3a5fae9ab 106-107,178-181
+internal/client/signing_key.go
+  s_7295de5a5caaa6::t_79779c97af0300 63-93
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_6072ca1be8945b 239-240
+internal/provider/provider_test.go
+  s_7295de5a5caaa6::t_8aebdc9e42fea8 34-35
+internal/provider/signing_key_lifecycle_acc_test.go
+  s_7295de5a5caaa6::t_101540437bb163 1-162
+internal/provider/signing_key_lifecycle_test.go
+  s_7295de5a5caaa6::t_2cf3a26d43a078 1-251
+internal/provider/signing_key_resource.go
+  s_7295de5a5caaa6::t_2d11f200e0f709 5-6,12-14,27,54-57,66,80,87,94,138-155,164-199,229-237,239-243,263-273,276,278,280-321,324-325,332-339,347-363,365-381
+internal/provider/signing_public_key_data_sources.go
+  s_7295de5a5caaa6::t_dee6129673bc50 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "45052e973e013ca8972f29355a8b3413bcfb6c10",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
