@@ -4,6 +4,15 @@
   "git_ai_version": "1.7.6",
   "base_commit_sha": "620eb2a2cd1a3f3907cc41d5dde7ebab202549f1",
   "prompts": {},
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 27,
+    "ai_additions": 0,
+    "ai_accepted": 0,
+    "git_diff_deleted_lines": 4,
+    "git_diff_added_lines": 27,
+    "tool_model_breakdown": {}
+  },
   "token_usage": {
     "carried": {
       "total": {
