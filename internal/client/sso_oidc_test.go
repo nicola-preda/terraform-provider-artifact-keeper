@@ -49,3 +49,55 @@ func TestClaimMapNullAndEmpty(t *testing.T) {
 		}
 	}
 }
+
+// A replacing update keeps the boolean settings an admin set in the UI
+func TestUpdateOidcConfigKeepsNonStringMappingValues(t *testing.T) {
+	var sent map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
+				t.Error(err)
+			}
+		}
+		_, _ = w.Write([]byte(`{"id":"p1","attribute_mapping":{
+			"groups_claim":"old",
+			"username_claim":"gone",
+			"rp_initiated_logout":true,
+			"fetch_userinfo_groups":false,
+			"env_owned_keys":["groups_claim"],
+			"post_logout_redirect_uri":null
+		}}`))
+	}))
+	defer srv.Close()
+
+	c, err := New(Config{Endpoint: srv.URL, Token: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	replace := true
+	if _, err := c.UpdateOidcConfig(context.Background(), "p1", OidcConfigRequest{
+		AttributeMapping:        map[string]string{"groups_claim": "groups"},
+		AttributeMappingReplace: &replace,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{
+		"groups_claim":          "groups",
+		"rp_initiated_logout":   true,
+		"fetch_userinfo_groups": false,
+		"env_owned_keys":        []any{"groups_claim"},
+	}
+	if !reflect.DeepEqual(sent["attribute_mapping"], want) || sent["attribute_mapping_replace"] != true {
+		t.Fatalf("sent %v, want attribute_mapping %v with replace", sent, want)
+	}
+
+	// no mapping in the request: no extra GET, nothing added
+	sent = nil
+	name := "n"
+	if _, err := c.UpdateOidcConfig(context.Background(), "p1", OidcConfigRequest{Name: &name}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := sent["attribute_mapping"]; ok {
+		t.Fatalf("sent attribute_mapping without one in the request: %v", sent)
+	}
+}

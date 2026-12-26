@@ -94,9 +94,35 @@ func (c *Client) GetOidcConfig(ctx context.Context, id string) (*OidcConfig, err
 	return &out, nil
 }
 
+// UpdateOidcConfig keeps the non-string attribute_mapping values the server
+// holds (`rp_initiated_logout`, `fetch_userinfo_groups`, `env_owned_keys`)
+// when the request replaces the mapping, the provider only models the string
+// claim mappings and a replace would otherwise wipe settings made in the UI
 func (c *Client) UpdateOidcConfig(ctx context.Context, id string, req OidcConfigRequest) (*OidcConfig, error) {
+	var body any = req
+	if req.AttributeMapping != nil && req.AttributeMappingReplace != nil && *req.AttributeMappingReplace {
+		var cur struct {
+			AttributeMapping map[string]json.RawMessage `json:"attribute_mapping"`
+		}
+		if err := c.do(ctx, http.MethodGet, "/admin/sso/oidc/"+url.PathEscape(id), nil, &cur); err != nil {
+			return nil, err
+		}
+		mapping := make(map[string]any, len(req.AttributeMapping)+len(cur.AttributeMapping))
+		for k, v := range cur.AttributeMapping {
+			if v = bytes.TrimSpace(v); len(v) > 0 && v[0] != '"' && string(v) != "null" {
+				mapping[k] = v
+			}
+		}
+		for k, v := range req.AttributeMapping {
+			mapping[k] = v
+		}
+		body = struct {
+			OidcConfigRequest
+			AttributeMapping map[string]any `json:"attribute_mapping,omitempty"`
+		}{req, mapping}
+	}
 	var out OidcConfig
-	if err := c.do(ctx, http.MethodPut, "/admin/sso/oidc/"+url.PathEscape(id), req, &out); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/admin/sso/oidc/"+url.PathEscape(id), body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

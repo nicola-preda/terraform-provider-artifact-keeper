@@ -14,6 +14,7 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 ### Fixed
 
 - `artifactkeeper_sso_oidc` reads an OIDC provider bootstrapped from `OIDC_*` environment variables. Artifact Keeper returns its internal `env_owned_keys` array inside `attribute_mapping` (artifact-keeper#7506), which failed the read, the provider now keeps only the string claim mappings, so the array causes no diff
+- `artifactkeeper_sso_oidc` keeps the boolean settings an admin set in `attribute_mapping` (`rp_initiated_logout`, `fetch_userinfo_groups`) and the env bootstrap's `env_owned_keys` when it updates the mapping. The provider replaces the whole mapping on update and only models the string claim mappings, so these were wiped before
 - `artifactkeeper_repository` destroy waits until the repository is really gone. Since 1.12.0 the delete answers with a background job that removes the row a moment later, so a signing key, project or other object the repository referenced could fail to delete right after it. The wait polls the job and stops once the row is gone (the object purge carries on), 10 minutes at most
 
 ### Changed
