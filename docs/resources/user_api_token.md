@@ -3,12 +3,12 @@
 page_title: "artifactkeeper_user_api_token Resource - artifactkeeper"
 subcategory: ""
 description: |-
-  Mints an API token for a specific user (POST /users/{id}/tokens), which an admin can do on someone else's behalf. Use artifactkeeper_api_token for the credential the provider itself authenticates with, and artifactkeeper_service_account_token for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation.
+  Mints an API token for a specific user (POST /users/{id}/tokens), which an admin can do on someone else's behalf. Use artifactkeeper_api_token for the credential the provider itself authenticates with, and artifactkeeper_service_account_token for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with username and password mints unbound tokens.
 ---
 
 # artifactkeeper_user_api_token (Resource)
 
-Mints an API token for a specific user (`POST /users/{id}/tokens`), which an admin can do on someone else's behalf. Use `artifactkeeper_api_token` for the credential the provider itself authenticates with, and `artifactkeeper_service_account_token` for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation.
+Mints an API token for a specific user (`POST /users/{id}/tokens`), which an admin can do on someone else's behalf. Use `artifactkeeper_api_token` for the credential the provider itself authenticates with, and `artifactkeeper_service_account_token` for machine identities. Tokens are immutable; any change forces a new token, and the secret is returned only on creation. From Artifact Keeper 1.13.4 a token minted through an API token expires no later than that token and is revoked with it, so when the provider authenticates with an API token, revoking or replacing that token revokes this one and the next plan recreates it. A provider that signs in with `username` and `password` mints unbound tokens.
 
 ## Example Usage
 
