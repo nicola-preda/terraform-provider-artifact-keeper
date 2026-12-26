@@ -7,6 +7,19 @@ see [MAINTAINING.md](MAINTAINING.md#versioning--releasing).
 
 ## [Unreleased]
 
+## [1.13.4] - 2026-12-26
+
+Validated against Artifact Keeper 1.13.4, a security release with no route or request field change the provider uses. Works from 1.12.0 on as before.
+
+### Fixed
+
+- `artifactkeeper_sso_oidc` reads an OIDC provider bootstrapped from `OIDC_*` environment variables. Artifact Keeper returns its internal `env_owned_keys` array inside `attribute_mapping` (artifact-keeper#7506), which failed the read, the provider now keeps only the string claim mappings, so the array causes no diff
+- `artifactkeeper_repository` destroy waits until the repository is really gone. Since 1.12.0 the delete answers with a background job that removes the row a moment later, so a signing key, project or other object the repository referenced could fail to delete right after it. The wait polls the job and stops once the row is gone (the object purge carries on), 10 minutes at most
+
+### Changed
+
+- Token resources document the 1.13.4 binding: a token minted through an API token expires no later than that token and is revoked with it, so revoking or replacing the provider's API token revokes the tokens it minted and the next plan recreates them. A provider that signs in with `username` and `password` mints unbound tokens
+
 ## [1.13.3] - 2026-12-23
 
 Validated against Artifact Keeper 1.13.3. `artifactkeeper_repository_os_release` and the `repository_ids` of `artifactkeeper_api_token` and `artifactkeeper_user_api_token` need 1.13.3, the rest works from 1.12.0 on.
@@ -596,7 +609,8 @@ First public release. Validated against Artifact Keeper 1.6.3.
 - 3 data sources: `repository`, `user`, `group`.
 - Import support on every resource.
 
-[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...HEAD
+[Unreleased]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.4...HEAD
+[1.13.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.3...v1.13.4
 [1.13.3]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.13.1...v1.13.3
 [1.13.1]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.4...v1.13.1
 [1.12.4]: https://github.com/nicola-preda/terraform-provider-artifact-keeper/compare/v1.12.1...v1.12.4
