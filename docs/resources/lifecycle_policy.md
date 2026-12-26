@@ -54,7 +54,7 @@ resource "artifactkeeper_lifecycle_policy" "keep_recent" {
 - `enabled` (Boolean) Whether the policy runs on the schedule / `execute-all` pass. Defaults to `true`.
 - `priority` (Number) Evaluation priority; lower numbers run first. Defaults to `0`.
 - `repository_id` (String) UUID of the single repository this policy applies to. Deprecated in Artifact Keeper 1.11.0 in favour of `repository_ids`, and since 1.11.0 omitting every scope makes the policy dormant, not global: set `applies_to_all` for that. Changing this forces a new policy.
-- `repository_ids` (Set of String) UUIDs of the repositories this policy is assigned to (Artifact Keeper 1.11.0). Cannot be combined with `applies_to_all`. With neither set the policy is dormant.
+- `repository_ids` (Set of String) UUIDs of the repositories this policy is assigned to (Artifact Keeper 1.11.0). Cannot be combined with `applies_to_all`. With neither set the policy is dormant. Authoritative when set, leave it unset to assign repositories with `artifactkeeper_lifecycle_policy_assignment` instead, it then reports the current assignments.
 
 ### Read-Only
 

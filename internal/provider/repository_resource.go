@@ -233,7 +233,7 @@ func (r *repositoryResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"members": schema.ListAttribute{
 				Optional:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "For `virtual` repositories: ordered list of member repository keys to aggregate. List order sets resolution priority (first = highest). Managed authoritatively when set; omit to leave membership unmanaged. Not valid for non-virtual repositories.",
+				MarkdownDescription: "For `virtual` repositories: ordered list of member repository keys to aggregate. List order sets resolution priority (first = highest). Managed authoritatively when set; omit to leave membership unmanaged, or to add members one by one with `artifactkeeper_repository_virtual_member`. Not valid for non-virtual repositories.",
 			},
 			"promotion_only": schema.BoolAttribute{
 				Optional:            true,

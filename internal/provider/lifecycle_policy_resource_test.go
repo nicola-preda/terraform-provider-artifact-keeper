@@ -347,7 +347,7 @@ func TestLifecyclePolicySingleRepoIDsProjection(t *testing.T) {
 			t.Fatalf("plan.Set: %v", d)
 		}
 		resp := resource.UpdateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
-		res.Update(ctx, resource.UpdateRequest{Plan: plan}, &resp)
+		res.Update(ctx, resource.UpdateRequest{Plan: plan, Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: plan.Raw}}, &resp)
 		if resp.Diagnostics.HasError() {
 			t.Fatalf("Update diagnostics: %v", resp.Diagnostics)
 		}
@@ -358,6 +358,31 @@ func TestLifecyclePolicySingleRepoIDsProjection(t *testing.T) {
 		}
 		if !state.RepositoryID.IsNull() {
 			t.Fatalf("state.RepositoryID = %s, want null", state.RepositoryID)
+		}
+	})
+
+	t.Run("update with repository_ids unset leaves the assignments alone", func(t *testing.T) {
+		other := "00000000-0000-0000-0000-000000000002"
+		currentRepoIDs = []string{repo1}
+		cfgModel := baseModel(types.StringNull(), types.SetNull(types.StringType))
+		cfg := tfsdk.Plan{Schema: schemaResp.Schema}
+		if d := cfg.Set(ctx, cfgModel); d.HasError() {
+			t.Fatalf("config.Set: %v", d)
+		}
+		// The plan carries the state's copy, taken before an assignment was detached
+		planModel := baseModel(types.StringNull(), makeSet(repo1, other))
+		planModel.ID = types.StringValue("pol-1")
+		plan := tfsdk.Plan{Schema: schemaResp.Schema}
+		if d := plan.Set(ctx, planModel); d.HasError() {
+			t.Fatalf("plan.Set: %v", d)
+		}
+		resp := resource.UpdateResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+		res.Update(ctx, resource.UpdateRequest{Plan: plan, Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: cfg.Raw}}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update diagnostics: %v", resp.Diagnostics)
+		}
+		if len(currentRepoIDs) != 1 || currentRepoIDs[0] != repo1 {
+			t.Fatalf("assignments = %v, want only %s, the unconfigured set must not be sent", currentRepoIDs, repo1)
 		}
 	})
 

@@ -290,6 +290,7 @@ func (c *Client) DeleteRepository(ctx context.Context, key string) error {
 // VirtualMember is an entry of GET /repositories/{key}/members, ordered by
 // priority ascending.
 type VirtualMember struct {
+	MemberRepoID  string `json:"member_repo_id"`
 	MemberRepoKey string `json:"member_repo_key"`
 	Priority      int    `json:"priority"`
 }

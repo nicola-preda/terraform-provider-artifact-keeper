@@ -16,6 +16,7 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 - `artifactkeeper_sso_oidc` reads an OIDC provider bootstrapped from `OIDC_*` environment variables. Artifact Keeper returns its internal `env_owned_keys` array inside `attribute_mapping` (artifact-keeper#7506), which failed the read, the provider now keeps only the string claim mappings, so the array causes no diff
 - `artifactkeeper_sso_oidc` keeps the boolean settings an admin set in `attribute_mapping` (`rp_initiated_logout`, `fetch_userinfo_groups`) and the env bootstrap's `env_owned_keys` when it updates the mapping. The provider replaces the whole mapping on update and only models the string claim mappings, so these were wiped before
 - `artifactkeeper_repository` destroy waits until the repository is really gone. Since 1.12.0 the delete answers with a background job that removes the row a moment later, so a signing key, project or other object the repository referenced could fail to delete right after it. The wait polls the job and stops once the row is gone (the object purge carries on), 10 minutes at most
+- `artifactkeeper_lifecycle_policy` no longer sends `repository_ids` on update when the configuration leaves it unset. It sent the state's copy, which could attach a repository again that was detached in the same run. Unset, it now shows as known after apply on an update and is read back
 
 ### Changed
 
@@ -26,6 +27,8 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 
 - Data sources to reference objects managed elsewhere: **`data.artifactkeeper_service_account`** (by the name it was created with), **`data.artifactkeeper_peer`**, **`data.artifactkeeper_sso_oidc`**, **`data.artifactkeeper_sso_ldap`** and **`data.artifactkeeper_sso_saml`** (by name). Secrets are never read
 - Instance data sources: **`data.artifactkeeper_system_config`** (upload limit, storage backend, sign-in methods, scanners, plus the whole document as JSON) and **`data.artifactkeeper_storage_backends`**, to check what an instance offers at plan time, **`data.artifactkeeper_webhook_jwks`** for receivers that verify asymmetric webhook signatures, and **`data.artifactkeeper_config_export`**, the config-as-code export as a read-only snapshot for drift reviews
+- **`artifactkeeper_repository_virtual_member`**: one member of a virtual repository with an optional `priority`, so members can come from several modules. Do not combine it with `members` on the same repository
+- **`artifactkeeper_lifecycle_policy_assignment`**: assigns one repository to a lifecycle policy, so a repository's module can attach itself to a shared policy. Leave `repository_ids` unset on that policy
 
 ## [1.13.3] - 2026-12-23
 
