@@ -294,6 +294,7 @@ func (r *signingKeyResource) Update(ctx context.Context, req resource.UpdateRequ
 		next, err := r.client.RotateSigningKey(ctx, id)
 		if err != nil {
 			resp.Diagnostics.AddError("Error rotating signing key", err.Error())
+			resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 			return
 		}
 		previous = append(previous, id)
