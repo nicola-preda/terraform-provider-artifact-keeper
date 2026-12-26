@@ -1,28 +1,60 @@
 package client
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 )
 
+// claimMap decodes attribute_mapping keeping only string values. A provider
+// bootstrapped from OIDC_* env vars also carries an internal env_owned_keys
+// array there (artifact-keeper#7506), which is not a claim mapping
+type claimMap map[string]string
+
+func (m *claimMap) UnmarshalJSON(b []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	if raw == nil {
+		*m = nil
+		return nil
+	}
+	out := make(claimMap, len(raw))
+	for k, v := range raw {
+		v = bytes.TrimSpace(v)
+		if len(v) == 0 || v[0] != '"' {
+			continue
+		}
+		var s string
+		if err := json.Unmarshal(v, &s); err != nil {
+			return err
+		}
+		out[k] = s
+	}
+	*m = out
+	return nil
+}
+
 // OidcConfig mirrors OidcConfigResponse. client_secret is never returned;
 // has_secret indicates whether one is set.
 type OidcConfig struct {
-	ID                 string            `json:"id"`
-	Name               string            `json:"name"`
-	IssuerURL          string            `json:"issuer_url"`
-	ClientID           string            `json:"client_id"`
-	HasSecret          bool              `json:"has_secret"`
-	Scopes             []string          `json:"scopes"`
-	AttributeMapping   map[string]string `json:"attribute_mapping"`
-	IsEnabled          bool              `json:"is_enabled"`
-	AutoCreateUsers    bool              `json:"auto_create_users"`
-	PkceEnabled        bool              `json:"pkce_enabled"`
-	MapGroupsToGroups  bool              `json:"map_groups_to_groups"`
-	AllowLegacyRsaKeys bool              `json:"allow_legacy_rsa_keys"`
-	CreatedAt          string            `json:"created_at"`
-	UpdatedAt          string            `json:"updated_at"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	IssuerURL          string   `json:"issuer_url"`
+	ClientID           string   `json:"client_id"`
+	HasSecret          bool     `json:"has_secret"`
+	Scopes             []string `json:"scopes"`
+	AttributeMapping   claimMap `json:"attribute_mapping"`
+	IsEnabled          bool     `json:"is_enabled"`
+	AutoCreateUsers    bool     `json:"auto_create_users"`
+	PkceEnabled        bool     `json:"pkce_enabled"`
+	MapGroupsToGroups  bool     `json:"map_groups_to_groups"`
+	AllowLegacyRsaKeys bool     `json:"allow_legacy_rsa_keys"`
+	CreatedAt          string   `json:"created_at"`
+	UpdatedAt          string   `json:"updated_at"`
 }
 
 // OidcConfigRequest is used for both create (POST) and update (PUT). Pointers
