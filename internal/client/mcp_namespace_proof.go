@@ -47,3 +47,13 @@ func (c *Client) GetMcpNamespaceProof(ctx context.Context, id string) (*McpNames
 func (c *Client) DeleteMcpNamespaceProof(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, namespaceProofsPath+"/"+url.PathEscape(id), nil, nil)
 }
+
+// VerifyMcpNamespaceProof checks the published record now. The answer is the
+// proof with status `verified` or `failed`, `last_error` says why
+func (c *Client) VerifyMcpNamespaceProof(ctx context.Context, id string) (*McpNamespaceProof, error) {
+	var out McpNamespaceProof
+	if err := c.do(ctx, http.MethodPost, namespaceProofsPath+"/"+url.PathEscape(id)+"/verify", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

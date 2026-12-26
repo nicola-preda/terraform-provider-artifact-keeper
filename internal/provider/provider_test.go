@@ -28,8 +28,8 @@ func TestProviderSchema(t *testing.T) {
 			t.Errorf("schema diagnostic: %s, %s", d.Summary, d.Detail)
 		}
 	}
-	if got := len(resp.ResourceSchemas); got != 67 {
-		t.Errorf("resource schemas: want 67, got %d", got)
+	if got := len(resp.ResourceSchemas); got != 69 {
+		t.Errorf("resource schemas: want 69, got %d", got)
 	}
 	if got := len(resp.DataSourceSchemas); got != 15 {
 		t.Errorf("data source schemas: want 15, got %d", got)

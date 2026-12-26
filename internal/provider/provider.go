@@ -215,6 +215,8 @@ func (p *artifactKeeperProvider) Resources(_ context.Context) []func() resource.
 		NewRepositoryUpstreamLimitsResource,
 		NewRepositoryOsReleaseResource,
 		NewMcpNamespaceProofResource,
+		NewMcpNamespaceProofVerificationResource,
+		NewRepositoryMcpPinResource,
 		NewSsoOidcGroupResource,
 		NewRepositoryVirtualMemberResource,
 		NewLifecyclePolicyAssignmentResource,
