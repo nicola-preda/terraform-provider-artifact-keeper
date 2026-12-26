@@ -3,12 +3,12 @@
 page_title: "artifactkeeper_signing_key Resource - artifactkeeper"
 subcategory: ""
 description: |-
-  Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. rotation_trigger rotates it in place and revoked revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only after its repository, or once the config points at another key: use create_before_destroy when replacing one.
+  Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. rotation_trigger rotates it in place and revoked revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only once its repository is gone, or once the config points at another key: use create_before_destroy when replacing one. A repository delete finishes in a background job, so a key bound to it can fail to delete in the same run, the next apply deletes it.
 ---
 
 # artifactkeeper_signing_key (Resource)
 
-Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. `rotation_trigger` rotates it in place and `revoked` revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only after its repository, or once the config points at another key: use `create_before_destroy` when replacing one.
+Manages a signing key used to sign repository metadata/packages in Artifact Keeper. The key's own fields are immutable, a change forces a new key. `rotation_trigger` rotates it in place and `revoked` revokes it. Only the public key material is exposed, the private key is never returned. Artifact Keeper cannot unbind a key from a repository's signing config, so a key in use deletes only once its repository is gone, or once the config points at another key: use `create_before_destroy` when replacing one. A repository delete finishes in a background job, so a key bound to it can fail to delete in the same run, the next apply deletes it.
 
 ## Example Usage
 

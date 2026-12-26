@@ -33,7 +33,7 @@ data "artifactkeeper_repository_signing_public_key" "deb" {
 provider "artifactkeeper" {}
 
 # The API cannot unbind a key from a signing config, so the repository, which
-# takes its config with it, goes before the key on destroy
+# takes its config with it, goes before the key
 resource "artifactkeeper_repository" "deb" {
   key        = "tf-acc-signing-deb"
   name       = "tf-acc-signing-deb"
@@ -133,6 +133,29 @@ data "artifactkeeper_signing_key_public" "deb" {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(key, plancheck.ResourceActionReplace)},
 				},
 				Check: resource.TestCheckResourceAttr(key, "is_active", "true"),
+			},
+			{
+				// Repository delete finishes in a background job, the key it
+				// was bound to deletes only once that job is done, so the
+				// repository goes a step before the key
+				Config: `
+provider "artifactkeeper" {}
+
+resource "artifactkeeper_signing_key" "deb" {
+  name             = "tf-acc-signing-deb"
+  key_type         = "gpg"
+  uid_name         = "tf acc"
+  uid_email        = "tf-acc@example.com"
+  rotation_trigger = { generation = "2" }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(key, plancheck.ResourceActionNoop)},
+				},
 			},
 		},
 	})
