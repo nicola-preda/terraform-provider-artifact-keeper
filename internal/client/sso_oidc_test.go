@@ -101,3 +101,32 @@ func TestUpdateOidcConfigKeepsNonStringMappingValues(t *testing.T) {
 		t.Fatalf("sent attribute_mapping without one in the request: %v", sent)
 	}
 }
+
+// The list behind data.artifactkeeper_sso_oidc decodes through the same type
+func TestListOidcConfigsDropsNonStringMappingValues(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+			{"id":"p1","name":"env","attribute_mapping":{"groups_claim":"groups","env_owned_keys":["groups_claim"],"rp_initiated_logout":true}},
+			{"id":"p2","name":"plain","attribute_mapping":{"email_claim":"mail"}}
+		]`))
+	}))
+	defer srv.Close()
+
+	c, err := New(Config{Endpoint: srv.URL, Token: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := c.ListOidcConfigs(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 {
+		t.Fatalf("got %d providers", len(list))
+	}
+	if want := map[string]string{"groups_claim": "groups"}; !reflect.DeepEqual(map[string]string(list[0].AttributeMapping), want) {
+		t.Errorf("env provider mapping = %v, want %v", list[0].AttributeMapping, want)
+	}
+	if want := map[string]string{"email_claim": "mail"}; !reflect.DeepEqual(map[string]string(list[1].AttributeMapping), want) {
+		t.Errorf("plain provider mapping = %v, want %v", list[1].AttributeMapping, want)
+	}
+}
