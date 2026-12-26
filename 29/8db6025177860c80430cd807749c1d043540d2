@@ -1,0 +1,52 @@
+internal/client/sso_oidc.go
+  s_7295de5a5caaa6::t_fea77abf679a67 4,6,11-40,44-57
+internal/client/sso_oidc_test.go
+  s_7295de5a5caaa6::t_9a907770f473d0 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "298db6025177860c80430cd807749c1d043540d2",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "token_usage": {
+    "attributable": {
+      "total": {
+        "input_tokens": 38,
+        "output_tokens": 13446,
+        "cache_creation_input_tokens": 424507,
+        "cache_read_input_tokens": 6104056
+      },
+      "by_tool_model": {
+        "claude::claude-opus-5-5": {
+          "input_tokens": 38,
+          "output_tokens": 13446,
+          "cache_creation_input_tokens": 424507,
+          "cache_read_input_tokens": 6104056
+        }
+      },
+      "tool_uses": {
+        "agent": 3,
+        "bash": 21
+      }
+    },
+    "by_prompt": {
+      "s_7295de5a5caaa6": {
+        "input_tokens": 38,
+        "output_tokens": 13446,
+        "cache_creation_input_tokens": 424507,
+        "cache_read_input_tokens": 6104056
+      }
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
