@@ -24,5 +24,19 @@ internal/provider/webhook_rotation_acc_test.go
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 408,
+    "ai_accepted": 408,
+    "git_diff_deleted_lines": 10,
+    "git_diff_added_lines": 408,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 408,
+        "ai_accepted": 408
+      }
+    }
+  },
   "proton_build": "1.7.6-proton.8"
 }
