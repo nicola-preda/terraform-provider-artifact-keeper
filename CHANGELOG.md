@@ -22,6 +22,7 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 
 - Token resources document the 1.13.4 binding: a token minted through an API token expires no later than that token and is revoked with it, so revoking or replacing the provider's API token revokes the tokens it minted and the next plan recreates them. A provider that signs in with `username` and `password` mints unbound tokens
 - Provider docs: the `token` must be an unrestricted admin token, Artifact Keeper refuses admin calls through a token restricted by scope or repository
+- `source_git_url` on `artifactkeeper_plugin` is optional, exactly one of `source_git_url` and `source_zip` is required
 
 ### Added
 
@@ -32,6 +33,7 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 - `rotation_trigger` on `artifactkeeper_signing_key`: changing it rotates the key in place instead of replacing it. The successor takes over the repository's signing config, a `gpg` predecessor keeps co-signing for the server's overlap window, `previous_key_ids` lists the predecessors and destroy deletes them too
 - `revoked` on `artifactkeeper_signing_key`: revokes the key, which cannot be undone, so setting it back to `false` replaces the key
 - **`data.artifactkeeper_signing_key_public`** and **`data.artifactkeeper_repository_signing_public_key`**: a key's public half by key UUID, or the active metadata signing key of a repository, for apt, rpm and apk client keyrings
+- `source_zip` and `source_zip_hash` on `artifactkeeper_plugin`: install a plugin package from a local zip (`plugin.toml` plus `plugin.wasm`) instead of git. The provider hashes the file on every plan, a change of content reinstalls the plugin and moving the file does not. Set `source_zip_hash` (`filesha256(...)`) to plan without the file, the upload is checked against it
 
 ## [1.13.3] - 2026-12-23
 

@@ -2,14 +2,20 @@ package provider
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/nicola-preda/terraform-provider-artifact-keeper/internal/client"
@@ -19,6 +25,7 @@ var (
 	_ resource.Resource                = (*pluginResource)(nil)
 	_ resource.ResourceWithConfigure   = (*pluginResource)(nil)
 	_ resource.ResourceWithImportState = (*pluginResource)(nil)
+	_ resource.ResourceWithModifyPlan  = (*pluginResource)(nil)
 )
 
 func NewPluginResource() resource.Resource { return &pluginResource{} }
@@ -27,28 +34,29 @@ type pluginResource struct {
 	client *client.Client
 }
 
-// A WASM plugin installed from a git source. Only the git-install path is
-// modelled: zip/local uploads and reload are imperative and out of scope. The
-// install source and format_key aren't returned on read, so they're carried in
-// state rather than refreshed.
+// A WASM plugin installed from a git source or an uploaded zip. The install
+// source and format_key aren't returned on read, so they're carried in state
+// rather than refreshed.
 type pluginResourceModel struct {
-	ID           types.String `tfsdk:"id"`
-	SourceGitURL types.String `tfsdk:"source_git_url"`
-	SourceGitRef types.String `tfsdk:"source_git_ref"`
-	Enabled      types.Bool   `tfsdk:"enabled"`
-	Config       types.String `tfsdk:"config"`
-	Name         types.String `tfsdk:"name"`
-	Version      types.String `tfsdk:"version"`
-	DisplayName  types.String `tfsdk:"display_name"`
-	Description  types.String `tfsdk:"description"`
-	Author       types.String `tfsdk:"author"`
-	Homepage     types.String `tfsdk:"homepage"`
-	PluginType   types.String `tfsdk:"plugin_type"`
-	FormatKey    types.String `tfsdk:"format_key"`
-	Status       types.String `tfsdk:"status"`
-	ConfigSchema types.String `tfsdk:"config_schema"`
-	InstalledAt  types.String `tfsdk:"installed_at"`
-	EnabledAt    types.String `tfsdk:"enabled_at"`
+	ID            types.String `tfsdk:"id"`
+	SourceGitURL  types.String `tfsdk:"source_git_url"`
+	SourceGitRef  types.String `tfsdk:"source_git_ref"`
+	SourceZip     types.String `tfsdk:"source_zip"`
+	SourceZipHash types.String `tfsdk:"source_zip_hash"`
+	Enabled       types.Bool   `tfsdk:"enabled"`
+	Config        types.String `tfsdk:"config"`
+	Name          types.String `tfsdk:"name"`
+	Version       types.String `tfsdk:"version"`
+	DisplayName   types.String `tfsdk:"display_name"`
+	Description   types.String `tfsdk:"description"`
+	Author        types.String `tfsdk:"author"`
+	Homepage      types.String `tfsdk:"homepage"`
+	PluginType    types.String `tfsdk:"plugin_type"`
+	FormatKey     types.String `tfsdk:"format_key"`
+	Status        types.String `tfsdk:"status"`
+	ConfigSchema  types.String `tfsdk:"config_schema"`
+	InstalledAt   types.String `tfsdk:"installed_at"`
+	EnabledAt     types.String `tfsdk:"enabled_at"`
 }
 
 func (r *pluginResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -57,7 +65,7 @@ func (r *pluginResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *pluginResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Installs a WASM plugin from a git repository and manages its enabled state and configuration. Only git-sourced plugins are supported; zip/local uploads and reload are imperative actions outside Terraform's model. The backend does not return the install source on read, so changing `source_git_url` or `source_git_ref` forces a reinstall.",
+		MarkdownDescription: "Installs a WASM plugin from a git repository or a zip package and manages its enabled state and configuration. The backend does not return the install source on read, so changing `source_git_url`, `source_git_ref` or the zip's content forces a reinstall. A configuration change takes effect without a reload.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -65,9 +73,21 @@ func (r *pluginResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"source_git_url": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Git repository URL to install the plugin from. Changing this forces a new resource.",
+				Optional:            true,
+				MarkdownDescription: "Git repository URL to install the plugin from. Exactly one of `source_git_url` and `source_zip` is required. Changing this forces a new resource.",
+				Validators:          []validator.String{stringvalidator.ExactlyOneOf(path.MatchRoot("source_zip"))},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"source_zip": schema.StringAttribute{
+				Optional:            true,
+				MarkdownDescription: "Local path of a plugin package to upload: a zip holding `plugin.toml` and `plugin.wasm`, bounded by the server's `MAX_UPLOAD_SIZE`. A relative path resolves against the working directory, use `path.module`. Moving the file is not a change, a change of its content (`source_zip_hash`) forces a new resource.",
+				Validators:          []validator.String{stringvalidator.ConflictsWith(path.MatchRoot("source_git_ref"))},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIf(zipSourceToggled, "Switching between a git and a zip source forces a new resource.", "Switching between a git and a zip source forces a new resource.")},
+			},
+			"source_zip_hash": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Hex SHA-256 of the `source_zip` file. Left unset the provider hashes the file on every plan, so the file must be readable wherever you plan. Set it (`filesha256(...)`) to plan without the file, the upload is then checked against it. A change forces a new resource.",
 			},
 			"source_git_ref": schema.StringAttribute{
 				Optional:            true,
@@ -121,13 +141,29 @@ func (r *pluginResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	var ref *string
-	if !plan.SourceGitRef.IsNull() && !plan.SourceGitRef.IsUnknown() {
-		v := plan.SourceGitRef.ValueString()
-		ref = &v
+	var inst *client.PluginInstall
+	var err error
+	if !plan.SourceZip.IsNull() {
+		zip, sum, rerr := readPluginZip(plan.SourceZip.ValueString())
+		if rerr != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("source_zip"), "Error reading plugin zip", rerr.Error())
+			return
+		}
+		if !plan.SourceZipHash.IsUnknown() && plan.SourceZipHash.ValueString() != sum {
+			resp.Diagnostics.AddAttributeError(path.Root("source_zip_hash"), "Plugin zip does not match source_zip_hash", fmt.Sprintf("%s hashes to %s, the plan expects %s. Plan again after changing the file.", plan.SourceZip.ValueString(), sum, plan.SourceZipHash.ValueString()))
+			return
+		}
+		plan.SourceZipHash = types.StringValue(sum)
+		inst, err = r.client.InstallPluginFromZip(ctx, filepath.Base(plan.SourceZip.ValueString()), zip)
+	} else {
+		var ref *string
+		if !plan.SourceGitRef.IsNull() && !plan.SourceGitRef.IsUnknown() {
+			v := plan.SourceGitRef.ValueString()
+			ref = &v
+		}
+		plan.SourceZipHash = types.StringNull()
+		inst, err = r.client.InstallPluginFromGit(ctx, plan.SourceGitURL.ValueString(), ref)
 	}
-
-	inst, err := r.client.InstallPluginFromGit(ctx, plan.SourceGitURL.ValueString(), ref)
 	if err != nil {
 		resp.Diagnostics.AddError("Error installing plugin", err.Error())
 		return
@@ -268,6 +304,9 @@ func (r *pluginResource) Update(ctx context.Context, req resource.UpdateRequest,
 	newState := plan
 	newState.ID = state.ID
 	newState.FormatKey = state.FormatKey
+	if newState.SourceZipHash.IsUnknown() {
+		newState.SourceZipHash = state.SourceZipHash
+	}
 	applyPluginServerFields(&newState, p)
 	resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 }
@@ -315,6 +354,64 @@ func applyPluginServerFields(m *pluginResourceModel, p *client.Plugin) {
 }
 
 func pluginStatusEnabled(status string) bool { return status == "active" }
+
+// zipSourceToggled replaces a plugin that moves between a git and a zip source
+func zipSourceToggled(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	resp.RequiresReplace = req.StateValue.IsNull() != req.PlanValue.IsNull()
+}
+
+// ModifyPlan plans source_zip_hash: the configured value, else the hash of the
+// file, and replaces the plugin when it differs from the installed one
+func (r *pluginResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+	var plan, cfg pluginResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	hash := cfg.SourceZipHash
+	switch {
+	case plan.SourceZip.IsNull():
+		if !cfg.SourceZipHash.IsNull() {
+			resp.Diagnostics.AddAttributeError(path.Root("source_zip_hash"), "source_zip_hash without source_zip", "source_zip_hash only applies to a plugin installed from source_zip.")
+			return
+		}
+		hash = types.StringNull()
+	case plan.SourceZip.IsUnknown() || !hash.IsNull():
+		if hash.IsNull() {
+			hash = types.StringUnknown()
+		}
+	default:
+		_, sum, err := readPluginZip(plan.SourceZip.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("source_zip"), "Error reading plugin zip", err.Error()+". Set source_zip_hash to plan without the file.")
+			return
+		}
+		hash = types.StringValue(sum)
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("source_zip_hash"), hash)...)
+	if req.State.Raw.IsNull() {
+		return
+	}
+	var state pluginResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if !state.SourceZip.IsNull() && !plan.SourceZip.IsNull() && !hash.Equal(state.SourceZipHash) {
+		resp.RequiresReplace = append(resp.RequiresReplace, path.Root("source_zip_hash"))
+	}
+}
+
+// readPluginZip returns the file and its hex SHA-256
+func readPluginZip(name string) ([]byte, string, error) {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return nil, "", err
+	}
+	sum := sha256.Sum256(data)
+	return data, hex.EncodeToString(sum[:]), nil
+}
 
 // normalizePluginJSON canonicalizes a JSON document (sorted object keys, no
 // insignificant whitespace) so it compares stably against Terraform's

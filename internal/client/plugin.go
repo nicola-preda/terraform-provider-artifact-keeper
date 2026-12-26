@@ -25,7 +25,7 @@ type Plugin struct {
 	EnabledAt    *string         `json:"enabled_at"`
 }
 
-// PluginInstall mirrors PluginInstallResponse (POST /plugins/install/git).
+// PluginInstall mirrors PluginInstallResponse (POST /plugins/install/git and /install/zip).
 type PluginInstall struct {
 	PluginID  string `json:"plugin_id"`
 	Name      string `json:"name"`
@@ -51,6 +51,16 @@ type updatePluginConfigRequest struct {
 func (c *Client) InstallPluginFromGit(ctx context.Context, gitURL string, ref *string) (*PluginInstall, error) {
 	var out PluginInstall
 	if err := c.do(ctx, http.MethodPost, "/plugins/install/git", installFromGitRequest{URL: gitURL, Ref: ref}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// InstallPluginFromZip uploads a plugin package (plugin.toml plus plugin.wasm)
+// as the multipart field "file"
+func (c *Client) InstallPluginFromZip(ctx context.Context, filename string, zip []byte) (*PluginInstall, error) {
+	var out PluginInstall
+	if err := c.doMultipart(ctx, "/plugins/install/zip", "file", filename, zip, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
