@@ -80,3 +80,23 @@ func (c *Client) SetWebhookEnabled(ctx context.Context, id string, enabled bool)
 	}
 	return c.do(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(id)+"/"+action, nil, nil)
 }
+
+// RotatedWebhookSecret is the rotate-secret response, the only place the new
+// secret is ever returned
+type RotatedWebhookSecret struct {
+	ID                      string `json:"id"`
+	Secret                  string `json:"secret"`
+	SecretDigest            string `json:"secret_digest"`
+	PreviousSecretExpiresAt string `json:"previous_secret_expires_at"`
+}
+
+// RotateWebhookSecret makes the server generate a new signing secret. The
+// previous one is still accepted for 24 hours and a second rotation inside
+// that window answers 409
+func (c *Client) RotateWebhookSecret(ctx context.Context, id string) (*RotatedWebhookSecret, error) {
+	var out RotatedWebhookSecret
+	if err := c.do(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(id)+"/rotate-secret", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

@@ -50,6 +50,7 @@ services:
       DATABASE_URL: postgresql://registry:registry@postgres:5432/artifact_registry
       OPENSEARCH_URL: http://opensearch:9200
       JWT_SECRET: acceptance-test-jwt-secret-not-for-production-0123456789
+      AK_WEBHOOK_SECRET_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       ADMIN_PASSWORD: admin
       STORAGE_PATH: /tmp/ak/storage
       BACKUP_PATH: /tmp/ak/backups
