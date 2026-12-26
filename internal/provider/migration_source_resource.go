@@ -78,7 +78,7 @@ func (r *migrationSourceResource) Schema(_ context.Context, _ resource.SchemaReq
 				Optional:            true,
 				Computed:            true,
 				MarkdownDescription: "Source registry type: `nexus` or `artifactory`. Defaults to `artifactory`.",
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"credential_token": schema.StringAttribute{
 				Optional:            true,
