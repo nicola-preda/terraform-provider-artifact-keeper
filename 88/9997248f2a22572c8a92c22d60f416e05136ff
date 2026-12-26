@@ -24,5 +24,19 @@ internal/provider/repository_mcp_pin_resource.go
       "human_author": "Nicola Preda <nicola.preda@proton.ch>"
     }
   },
+  "commit_stats": {
+    "human_additions": 0,
+    "unknown_additions": 0,
+    "ai_additions": 342,
+    "ai_accepted": 342,
+    "git_diff_deleted_lines": 3,
+    "git_diff_added_lines": 342,
+    "tool_model_breakdown": {
+      "claude::claude-opus-5-5": {
+        "ai_additions": 342,
+        "ai_accepted": 342
+      }
+    }
+  },
   "proton_build": "1.7.6-proton.8"
 }
