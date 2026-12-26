@@ -1,0 +1,34 @@
+CHANGELOG.md
+  s_7295de5a5caaa6::t_fe5d746ae5e18e 10-22,612-613
+MAINTAINING.md
+  s_7295de5a5caaa6::t_817d682730dd39 40-42,50-51,171-172,421,612
+README.md
+  s_7295de5a5caaa6::t_2942423f17c645 10,51,104-105
+docker-compose.test.yml
+  s_7295de5a5caaa6::t_9b5eacd2362ddf 1,45
+docs/index.md
+  s_7295de5a5caaa6::t_7656b837a02b78 5,10,21
+examples/complete/main.tf
+  s_7295de5a5caaa6::t_951d63e49345e6 8
+examples/provider/provider.tf
+  s_7295de5a5caaa6::t_8bd7c1eda384a0 7
+internal/provider/provider.go
+  s_7295de5a5caaa6::t_3b28ca55eced8d 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "14273b7e01657a805afd70984ea8f39f2da74f61",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
