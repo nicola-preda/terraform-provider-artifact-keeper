@@ -1,0 +1,28 @@
+examples/resources/artifactkeeper_repository_mcp_pin/import.sh
+  s_7295de5a5caaa6::t_e429f1b5cdbb9f 1-2
+examples/resources/artifactkeeper_repository_mcp_pin/resource.tf
+  s_7295de5a5caaa6::t_319cf4d38ef744 1-15
+examples/resources/artifactkeeper_webhook/resource.tf
+  s_7295de5a5caaa6::t_3a941da827df17 1-3,23-37
+internal/client/mcp_catalog.go
+  s_7295de5a5caaa6::t_872a44ca6625b2 1-89
+internal/provider/repository_mcp_pin_resource.go
+  s_7295de5a5caaa6::t_c3b1132f19c266 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "889997248f2a22572c8a92c22d60f416e05136ff",
+  "prompts": {},
+  "sessions": {
+    "s_7295de5a5caaa6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c56cd63b-ec7b-4cb0-bc81-e8eb3a40f352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nicola Preda <nicola.preda@proton.ch>"
+    }
+  },
+  "proton_build": "1.7.6-proton.8"
+}
