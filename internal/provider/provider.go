@@ -236,6 +236,8 @@ func (p *artifactKeeperProvider) DataSources(_ context.Context) []func() datasou
 		NewStorageBackendsDataSource,
 		NewWebhookJwksDataSource,
 		NewConfigExportDataSource,
+		NewSigningKeyPublicDataSource,
+		NewRepositorySigningPublicKeyDataSource,
 	}
 }
 

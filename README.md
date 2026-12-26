@@ -22,7 +22,7 @@ the admin UI; [`docs/`](docs/) has the full schema for every resource.
 | Gate what enters a repository: vulnerability scanning, age-based holds on fresh upstream releases, curation rules | `repository_security`, `repository_uncataloged_policy`, `age_gate`, `curation_rule`, `repository_allowlist` |
 | Expire and clean up artifacts on a schedule | `lifecycle_policy`, `lifecycle_policy_assignment` |
 | Promote artifacts between staging and release repositories, with rules and quality bars | `promotion_rule`, `repository_release_target`, `quality_gate`, `security_policy`, `license_policy` |
-| Sign metadata and artifacts, and manage the signing keys | `signing_key`, `repository_signing_config` |
+| Sign metadata and artifacts, rotate and revoke the signing keys, hand their public keys to client keyrings | `signing_key`, `repository_signing_config`, `data.artifactkeeper_signing_key_public`, `data.artifactkeeper_repository_signing_public_key` |
 | Onboard teams: projects, groups, users, per-repository permissions | `project`, `project_membership`, `group`, `group_membership`, `user`, `user_role_assignment`, `permission` |
 | Issue credentials for CI: service accounts, scoped tokens, per-repo tokens, keyless OIDC from your CI provider | `service_account`, `service_account_token`, `api_token`, `user_api_token`, `repo_token`, `ci_oidc_provider`, `ci_oidc_identity_mapping` |
 | Wire up SSO against your IdP, require 2FA of local accounts, and bound how long a minted API token lives | `sso_oidc`, `sso_oidc_group`, `sso_saml`, `sso_ldap`, `totp_policy`, `token_policy` |

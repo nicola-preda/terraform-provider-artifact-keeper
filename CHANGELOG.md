@@ -29,6 +29,9 @@ Validated against Artifact Keeper 1.13.4, a security release with no route or re
 - Instance data sources: **`data.artifactkeeper_system_config`** (upload limit, storage backend, sign-in methods, scanners, plus the whole document as JSON) and **`data.artifactkeeper_storage_backends`**, to check what an instance offers at plan time, **`data.artifactkeeper_webhook_jwks`** for receivers that verify asymmetric webhook signatures, and **`data.artifactkeeper_config_export`**, the config-as-code export as a read-only snapshot for drift reviews
 - **`artifactkeeper_repository_virtual_member`**: one member of a virtual repository with an optional `priority`, so members can come from several modules. Do not combine it with `members` on the same repository
 - **`artifactkeeper_lifecycle_policy_assignment`**: assigns one repository to a lifecycle policy, so a repository's module can attach itself to a shared policy. Leave `repository_ids` unset on that policy
+- `rotation_trigger` on `artifactkeeper_signing_key`: changing it rotates the key in place instead of replacing it. The successor takes over the repository's signing config, a `gpg` predecessor keeps co-signing for the server's overlap window, `previous_key_ids` lists the predecessors and destroy deletes them too
+- `revoked` on `artifactkeeper_signing_key`: revokes the key, which cannot be undone, so setting it back to `false` replaces the key
+- **`data.artifactkeeper_signing_key_public`** and **`data.artifactkeeper_repository_signing_public_key`**: a key's public half by key UUID, or the active metadata signing key of a repository, for apt, rpm and apk client keyrings
 
 ## [1.13.3] - 2026-12-23
 
